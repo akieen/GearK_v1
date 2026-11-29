@@ -57,13 +57,13 @@ export default function StatsTab({ stats, formatPrice, formatDate, getOrderStatu
       </Box>
 
       <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #EEF2F6', overflow: 'hidden' }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 3, py: 2.25, borderBottom: '1px solid #EEF2F6' }}>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid #EEF2F6' }}>
           <Typography sx={{ fontSize: 16, fontWeight: 800, color: '#1E293B' }}>Đơn hàng gần đây (Recent Orders)</Typography>
           <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'primary.main' }}>Dữ liệu hệ thống GearK</Typography>
         </Stack>
 
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 650 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Mã đơn</TableCell>

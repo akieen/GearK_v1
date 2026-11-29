@@ -76,8 +76,8 @@ export default function BrandsTab({ brands = [], fetchBrands, isAdmin }) {
           <Typography sx={{ fontSize: 15, fontWeight: 800 }}>Thêm thương hiệu mới (Brands)</Typography>
         </Stack>
 
-        <Box component="form" onSubmit={handleCreate} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <Box sx={{ flex: 1, minWidth: 260 }}>
+        <Box component="form" onSubmit={handleCreate} sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: { xs: 'stretch', sm: 'flex-end' }, flexWrap: 'wrap' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.75 }}>Tên thương hiệu *</Typography>
             <TextField
               fullWidth
@@ -89,19 +89,20 @@ export default function BrandsTab({ brands = [], fetchBrands, isAdmin }) {
             />
           </Box>
 
-          <Button type="submit" variant="contained" disabled={submitting} startIcon={<AddIcon />} sx={{ height: 40, px: 3 }}>
+          <Button type="submit" variant="contained" disabled={submitting} startIcon={<AddIcon />} sx={{ height: 40, px: 3, width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap' }}>
             {submitting ? 'Đang tạo...' : 'Thêm thương hiệu'}
           </Button>
         </Box>
       </Paper>
 
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 2.5, py: 2, borderBottom: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
+      <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2.5, py: 2, borderBottom: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
           <Typography sx={{ fontWeight: 800, fontSize: 15 }}>Danh sách thương hiệu ({brands.length})</Typography>
           <Button size="small" onClick={fetchBrands} sx={{ fontSize: 12.5, fontWeight: 700 }}>Làm mới</Button>
         </Stack>
 
-        <Table size="small">
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 650 }}>
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>ID</TableCell>
@@ -135,6 +136,7 @@ export default function BrandsTab({ brands = [], fetchBrands, isAdmin }) {
             )}
           </TableBody>
         </Table>
+        </TableContainer>
 
         {brands.length > 0 && (
           <AdminPagination
@@ -148,7 +150,7 @@ export default function BrandsTab({ brands = [], fetchBrands, isAdmin }) {
             }}
           />
         )}
-      </TableContainer>
+      </Paper>
     </Box>
   );
 }

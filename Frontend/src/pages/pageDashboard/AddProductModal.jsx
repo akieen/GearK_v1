@@ -12,6 +12,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Chip from '@mui/material/Chip';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -56,6 +58,8 @@ export default function AddProductModal({
   setNewVariantImages = () => {},
   Icons,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [skuTouched, setSkuTouched] = useState(false);
 
   useEffect(() => {
@@ -70,7 +74,7 @@ export default function AddProductModal({
   };
 
   return (
-    <Dialog open={showAddProductModal} onClose={() => setShowAddProductModal(false)} maxWidth="md" fullWidth>
+    <Dialog open={showAddProductModal} onClose={() => setShowAddProductModal(false)} fullScreen={isMobile} maxWidth="md" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 2 }}>
         <Stack direction="row" alignItems="center" spacing={1.25}>
           <Box sx={{ width: 34, height: 34, borderRadius: 2, bgcolor: '#FEF2F2', color: '#E30019', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -117,7 +121,7 @@ export default function AddProductModal({
             />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
             <Box>
               <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.75 }}>Danh mục *</Typography>
               <Select fullWidth size="small" required displayEmpty value={newProdCatId} onChange={(e) => setNewProdCatId(e.target.value)}>
@@ -167,7 +171,7 @@ export default function AddProductModal({
               </Typography>
             </Stack>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Tên phiên bản</Typography>
                 <TextField fullWidth size="small" placeholder="VD: Màu Đen Nhám / Red Switch" value={newVariantName} onChange={(e) => setNewVariantName(e.target.value)} />
@@ -202,7 +206,7 @@ export default function AddProductModal({
                 <TextField fullWidth size="small" type="number" placeholder="VD: 3590000" value={newVariantSalePrice} onChange={(e) => setNewVariantSalePrice(e.target.value)} />
               </Box>
 
-              <Box sx={{ gridColumn: 'span 2' }}>
+              <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Thời hạn bảo hành chính hãng (tháng) *</Typography>
                 <TextField
                   fullWidth
@@ -216,7 +220,7 @@ export default function AddProductModal({
                 />
               </Box>
 
-              <Box sx={{ gridColumn: 'span 2' }}>
+              <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
                 <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
                   <Inventory2OutlinedIcon sx={{ fontSize: 16, color: '#64748B' }} />
                   <Typography sx={{ fontSize: 13, fontWeight: 700 }}>

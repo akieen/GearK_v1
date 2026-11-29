@@ -14,6 +14,10 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Collapse from '@mui/material/Collapse';
+import Drawer from '@mui/material/Drawer';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
+import MenuIcon from '@mui/icons-material/Menu';
 
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
@@ -100,6 +104,9 @@ const TAB_TO_PATH = {
 export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
   const { user, isStaff, isAdmin } = useAuth();
   const toast = useToast();
+  const theme = useTheme();
+  const isMobileAdmin = useMediaQuery(theme.breakpoints.down('md'));
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const initialTab = PATH_TO_TAB[currentTab?.toLowerCase()] || 'stats';
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -129,6 +136,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
+    setMobileSidebarOpen(false);
     if (['products', 'variants', 'categories', 'brands'].includes(tabId)) {
       setProductsMenuOpen(true);
     }
@@ -476,6 +484,106 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
 
   const iconPillSx = { width: 34, height: 34, bgcolor: '#FFFFFF', border: '1px solid #EEF2F6', color: '#64748B' };
 
+  const sidebarContent = (
+    <>
+      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', px: 0.75, pb: 2 }}>
+        <Box
+          sx={{
+            width: 32,
+            height: 32,
+            borderRadius: '8px',
+            background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#FFFFFF',
+            boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
+          }}
+        >
+          <FlagOutlinedIcon sx={{ fontSize: 18 }} />
+        </Box>
+        <Typography sx={{ fontSize: 17, fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
+          GearK DashBoard
+        </Typography>
+      </Stack>
+
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {renderNavBtn('stats', 'Tổng quan (Dashboard)', <HomeOutlinedIcon sx={{ fontSize: 18 }} />)}
+
+        {renderGroupTitle('BÁN HÀNG & ĐƠN HÀNG')}
+        {renderNavBtn('orders', 'Đơn hàng (Orders)', <ConfirmationNumberOutlinedIcon sx={{ fontSize: 18 }} />)}
+        {renderNavBtn('warranties', 'Quản lý Bảo hành', <VerifiedUserOutlinedIcon sx={{ fontSize: 18 }} />)}
+        {renderNavBtn(
+          'users',
+          'Nhân sự & Khách hàng',
+          <PeopleOutlinedIcon sx={{ fontSize: 18 }} />,
+          () => isAdmin ? handleTabChange('users') : toast.warning('Chỉ Quản trị viên (Admin) mới có quyền truy cập mục quản lý nhân sự & phân quyền!'),
+          !isAdmin && <Chip label="Admin" size="small" sx={{ height: 18, fontSize: 10, bgcolor: '#F1F5F9', color: '#94A3B8' }} />
+        )}
+        {renderNavBtn('reviews', 'Đánh giá sản phẩm', <RateReviewOutlinedIcon sx={{ fontSize: 18 }} />)}
+
+        {renderGroupTitle('SẢN PHẨM & KHO HÀNG')}
+        {renderNavBtn('inventory', 'Quản lý Tồn kho', <GridViewOutlinedIcon sx={{ fontSize: 18 }} />)}
+
+        <ListItemButton
+          sx={navBtnSx(['products', 'variants', 'categories', 'brands'].includes(activeTab))}
+          onClick={() => {
+            setProductsMenuOpen(!productsMenuOpen);
+            if (!['products', 'variants', 'categories', 'brands'].includes(activeTab)) handleTabChange('products');
+          }}
+        >
+          <ListItemIcon><DescriptionOutlinedIcon sx={{ fontSize: 18 }} /></ListItemIcon>
+          <ListItemText primary="Quản lý Sản phẩm" primaryTypographyProps={{ fontSize: 12.5, fontWeight: 600, noWrap: true }} />
+          {productsMenuOpen ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
+        </ListItemButton>
+
+        <Collapse in={productsMenuOpen} timeout="auto" unmountOnExit>
+          <Stack sx={{ pl: 1.25, mb: 0.5, ml: 1.5, borderLeft: '2px solid #E2E8F0' }}>
+            {[
+              { id: 'products', label: 'Danh sách sản phẩm' },
+              { id: 'variants', label: 'Phiên bản / Biến thể' },
+              { id: 'categories', label: 'Danh mục sản phẩm' },
+              { id: 'brands', label: 'Thương hiệu sản phẩm' },
+            ].map((sub) => {
+              const subActive = activeTab === sub.id;
+              return (
+                <ListItemButton
+                  key={sub.id}
+                  onClick={() => handleTabChange(sub.id)}
+                  sx={{
+                    flexGrow: 0,
+                    py: 0.6,
+                    px: 1.25,
+                    borderRadius: '6px',
+                    color: subActive ? '#DC2626' : '#64748B',
+                    bgcolor: subActive ? '#FEE2E2' : 'transparent',
+                    '&:hover': { color: '#DC2626', bgcolor: '#FEF2F2' },
+                  }}
+                >
+                  <ListItemText primary={sub.label} primaryTypographyProps={{ fontSize: 12, fontWeight: subActive ? 700 : 600 }} />
+                </ListItemButton>
+              );
+            })}
+          </Stack>
+        </Collapse>
+        {renderNavBtn('coupons', 'Mã giảm giá (Coupons)', <CreditCardOutlinedIcon sx={{ fontSize: 18 }} />)}
+
+        {renderGroupTitle('HỆ THỐNG')}
+        {renderNavBtn('login', 'Login', <LockOutlinedIcon sx={{ fontSize: 18 }} />, () => { setMobileSidebarOpen(false); onNavigate('home'); })}
+
+        <ListItemButton
+          onClick={() => { setMobileSidebarOpen(false); onNavigate('home'); }}
+          sx={{ ...navBtnSx(false), mt: 'auto', color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2', color: '#DC2626' } }}
+        >
+          <ListItemIcon sx={{ color: '#DC2626 !important', minWidth: 26 }}>
+            <ChevronLeftIcon sx={{ fontSize: 18 }} />
+          </ListItemIcon>
+          <ListItemText primary="Về Storefront" primaryTypographyProps={{ fontSize: 12.5, fontWeight: 600 }} />
+        </ListItemButton>
+      </Box>
+    </>
+  );
+
   return (
     <Box
       sx={{
@@ -483,124 +591,64 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
         minHeight: '100vh',
         bgcolor: '#F4F7FD',
         color: '#1E293B',
-        zoom: uiScale, // Tỉ lệ hiển thị (mặc định 0.8 = giảm 20%)
+        zoom: isMobileAdmin ? 1 : uiScale, // Khóa tỉ lệ về 100% trên mobile (< md) để không vỡ khung
       }}
     >
-      {/* Sidebar (Thu gọn tỉ lệ từ 250px xuống 210px) */}
+      {/* Mobile Temporary Sidebar Drawer (< md) */}
+      <Drawer
+        variant="temporary"
+        open={mobileSidebarOpen}
+        onClose={() => setMobileSidebarOpen(false)}
+        ModalProps={{ keepMounted: true }}
+        sx={{ display: { xs: 'block', md: 'none' } }}
+        PaperProps={{
+          sx: {
+            width: 250,
+            p: '16px 12px',
+            display: 'flex',
+            flexDirection: 'column',
+            bgcolor: '#FFFFFF',
+          },
+        }}
+      >
+        {sidebarContent}
+      </Drawer>
+
+      {/* Desktop Fixed Sidebar (md+) */}
       <Box
         component="aside"
         sx={{
           width: 210,
           bgcolor: '#FFFFFF',
           borderRight: '1px solid #E2E8F0',
-          display: 'flex',
+          display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
           p: '16px 12px',
           flexShrink: 0,
         }}
       >
-        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: 0.75, pb: 2 }}>
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: '8px',
-              background: 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#FFFFFF',
-              boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
-            }}
-          >
-            <FlagOutlinedIcon sx={{ fontSize: 18 }} />
-          </Box>
-          <Typography sx={{ fontSize: 17, fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
-            GearK DashBoard
-          </Typography>
-        </Stack>
-
-        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          {renderNavBtn('stats', 'Tổng quan (Dashboard)', <HomeOutlinedIcon sx={{ fontSize: 18 }} />)}
-
-          {renderGroupTitle('BÁN HÀNG & ĐƠN HÀNG')}
-          {renderNavBtn('orders', 'Đơn hàng (Orders)', <ConfirmationNumberOutlinedIcon sx={{ fontSize: 18 }} />)}
-          {renderNavBtn('warranties', 'Quản lý Bảo hành', <VerifiedUserOutlinedIcon sx={{ fontSize: 18 }} />)}
-          {renderNavBtn(
-            'users',
-            'Nhân sự & Khách hàng',
-            <PeopleOutlinedIcon sx={{ fontSize: 18 }} />,
-            () => isAdmin ? handleTabChange('users') : toast.warning('Chỉ Quản trị viên (Admin) mới có quyền truy cập mục quản lý nhân sự & phân quyền!'),
-            !isAdmin && <Chip label="Admin" size="small" sx={{ height: 18, fontSize: 10, bgcolor: '#F1F5F9', color: '#94A3B8' }} />
-          )}
-          {renderNavBtn('reviews', 'Đánh giá sản phẩm', <RateReviewOutlinedIcon sx={{ fontSize: 18 }} />)}
-
-          {renderGroupTitle('SẢN PHẨM & KHO HÀNG')}
-          {renderNavBtn('inventory', 'Quản lý Tồn kho', <GridViewOutlinedIcon sx={{ fontSize: 18 }} />)}
-
-          <ListItemButton
-            sx={navBtnSx(['products', 'variants', 'categories', 'brands'].includes(activeTab))}
-            onClick={() => {
-              setProductsMenuOpen(!productsMenuOpen);
-              if (!['products', 'variants', 'categories', 'brands'].includes(activeTab)) handleTabChange('products');
-            }}
-          >
-            <ListItemIcon><DescriptionOutlinedIcon sx={{ fontSize: 18 }} /></ListItemIcon>
-            <ListItemText primary="Quản lý Sản phẩm" primaryTypographyProps={{ fontSize: 12.5, fontWeight: 600, noWrap: true }} />
-            {productsMenuOpen ? <ExpandLessIcon sx={{ fontSize: 16 }} /> : <ExpandMoreIcon sx={{ fontSize: 16 }} />}
-          </ListItemButton>
-
-          <Collapse in={productsMenuOpen} timeout="auto" unmountOnExit>
-            <Stack sx={{ pl: 1.25, mb: 0.5, ml: 1.5, borderLeft: '2px solid #E2E8F0' }}>
-              {[
-                { id: 'products', label: 'Danh sách sản phẩm' },
-                { id: 'variants', label: 'Phiên bản / Biến thể' },
-                { id: 'categories', label: 'Danh mục sản phẩm' },
-                { id: 'brands', label: 'Thương hiệu sản phẩm' },
-              ].map((sub) => {
-                const subActive = activeTab === sub.id;
-                return (
-                  <ListItemButton
-                    key={sub.id}
-                    onClick={() => handleTabChange(sub.id)}
-                    sx={{
-                      flexGrow: 0,
-                      py: 0.6,
-                      px: 1.25,
-                      borderRadius: '6px',
-                      color: subActive ? '#DC2626' : '#64748B',
-                      bgcolor: subActive ? '#FEE2E2' : 'transparent',
-                      '&:hover': { color: '#DC2626', bgcolor: '#FEF2F2' },
-                    }}
-                  >
-                    <ListItemText primary={sub.label} primaryTypographyProps={{ fontSize: 12, fontWeight: subActive ? 700 : 600 }} />
-                  </ListItemButton>
-                );
-              })}
-            </Stack>
-          </Collapse>
-          {renderNavBtn('coupons', 'Mã giảm giá (Coupons)', <CreditCardOutlinedIcon sx={{ fontSize: 18 }} />)}
-
-          {renderGroupTitle('HỆ THỐNG')}
-          {renderNavBtn('login', 'Login', <LockOutlinedIcon sx={{ fontSize: 18 }} />, () => onNavigate('home'))}
-
-          <ListItemButton
-            onClick={() => onNavigate('home')}
-            sx={{ ...navBtnSx(false), mt: 'auto', color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2', color: '#DC2626' } }}
-          >
-            <ListItemIcon sx={{ color: '#DC2626 !important', minWidth: 26 }}>
-              <ChevronLeftIcon sx={{ fontSize: 18 }} />
-            </ListItemIcon>
-            <ListItemText primary="Về Storefront" primaryTypographyProps={{ fontSize: 12.5, fontWeight: 600 }} />
-          </ListItemButton>
-        </Box>
+        {sidebarContent}
       </Box>
 
-      {/* Main Content (Thu gọn padding 20%) */}
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowY: 'auto' }}>
-        <Stack component="header" direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 3, py: 1.75, gap: 2 }}>
+      {/* Main Content */}
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflowX: 'hidden', overflowY: 'auto' }}>
+        <Stack component="header" direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: { xs: 1.5, sm: 2.5, md: 3 }, py: 1.5, gap: 1.5 }}>
           <Stack direction="row" sx={{ alignItems: 'center' }} spacing={1.25}>
-            {/* Điều khiển tỉ lệ hiển thị Dashboard (UI Scaling: 80% [mặc định giảm 20%], 90%, 100%) */}
+            <IconButton
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Mở menu quản trị"
+              sx={{
+                display: { xs: 'inline-flex', md: 'none' },
+                bgcolor: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: 2,
+                p: 0.85,
+              }}
+            >
+              <MenuIcon sx={{ fontSize: 20, color: '#1E293B' }} />
+            </IconButton>
+
+            {/* Điều khiển tỉ lệ hiển thị Dashboard (Chỉ hiển thị trên Desktop md+) */}
             <Paper
               elevation={0}
               sx={{
@@ -608,7 +656,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
                 py: 0.35,
                 borderRadius: 5,
                 border: '1px solid #EEF2F6',
-                display: 'flex',
+                display: { xs: 'none', md: 'flex' },
                 alignItems: 'center',
                 gap: 0.5,
                 bgcolor: '#FFFFFF',
@@ -653,8 +701,8 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
           </Stack>
         </Stack>
 
-        <Box sx={{ px: 3, pb: 4 }}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2.5 }}>
+        <Box sx={{ px: { xs: 1.5, sm: 2.5, md: 3 }, pb: 4 }}>
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
             <Box>
               <Typography sx={{ fontSize: 20, fontWeight: 800, color: '#1E293B', letterSpacing: '-0.3px' }}>
                  {user?.full_name ? user.full_name.split(' ').slice(-1)[0] : 'Jason'}!

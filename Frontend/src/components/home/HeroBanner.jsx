@@ -71,7 +71,7 @@ export const HeroBanner = ({ onNavigate, categories = [] }) => {
       <Container maxWidth="lg">
         <Grid container spacing={3}>
           {/* Left Category Sidebar */}
-          <Grid item xs={12} md={3.2} sx={{ display: { xs: 'none', md: 'block' } }}>
+          <Grid size={{ xs: 12, md: 3.2 }} sx={{ display: { xs: 'none', md: 'block' } }}>
             <Paper
               elevation={1}
               sx={{
@@ -162,19 +162,19 @@ export const HeroBanner = ({ onNavigate, categories = [] }) => {
           </Grid>
 
           {/* Right Slide Banner */}
-          <Grid item xs={12} md={8.8}>
+          <Grid size={{ xs: 12, md: 8.8 }}>
             <Paper
               elevation={2}
               sx={{
                 position: 'relative',
                 borderRadius: 3.5,
                 overflow: 'hidden',
-                height: { xs: 360, sm: 420 },
+                minHeight: { xs: 280, sm: 380, md: 420 },
                 border: '1px solid #E5E7EB',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'flex-end',
-                p: { xs: 3, sm: 4.5 },
+                p: { xs: 2.25, sm: 4.5 },
                 backgroundImage: `linear-gradient(180deg, rgba(15, 23, 42, 0.1) 0%, rgba(15, 23, 42, 0.88) 100%), url(${slide.image})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',

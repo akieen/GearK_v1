@@ -10,6 +10,8 @@ import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
 
@@ -21,6 +23,8 @@ import { formatDate } from '../../utils/formatters';
 
 export default function WarrantyClaimModal({ open, onClose, item, onSuccess }) {
   const toast = useToast();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [serialNumber, setSerialNumber] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [images, setImages] = useState([]);
@@ -69,7 +73,7 @@ export default function WarrantyClaimModal({ open, onClose, item, onSuccess }) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3, p: 1 } }}>
+    <Dialog open={open} onClose={onClose} fullScreen={isMobile} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, p: { xs: 0.5, sm: 1 } } }}>
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <VerifiedUserIcon sx={{ color: 'primary.main', fontSize: 24 }} />

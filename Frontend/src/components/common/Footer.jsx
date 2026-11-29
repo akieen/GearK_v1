@@ -17,16 +17,16 @@ export const Footer = () => {
       sx={{
         backgroundColor: '#0F1012',
         color: '#D1D5DB',
-        pt: 6,
-        pb: 4,
+        pt: { xs: 4, md: 6 },
+        pb: { xs: 3, md: 4 },
         mt: 'auto',
         borderTop: '1px solid #27272A',
       }}
     >
       <Container maxWidth="lg">
-        <Grid container spacing={4}>
+        <Grid container spacing={{ xs: 3, md: 4 }}>
           {/* Col 1: About & Showrooms */}
-          <Grid item xs={12} md={4}>
+          <Grid size={{ xs: 12, md: 4 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2 }}>
               <Box
                 sx={{
@@ -68,7 +68,7 @@ export const Footer = () => {
           </Grid>
 
           {/* Col 2: Policies */}
-          <Grid item xs={6} md={2.5}>
+          <Grid size={{ xs: 6, md: 2.5 }}>
             <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', mb: 2, letterSpacing: '0.05em' }}>
               Chính sách & Hỗ trợ
             </Typography>
@@ -93,7 +93,7 @@ export const Footer = () => {
           </Grid>
 
           {/* Col 3: About GearK */}
-          <Grid item xs={6} md={2.5}>
+          <Grid size={{ xs: 6, md: 2.5 }}>
             <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', mb: 2, letterSpacing: '0.05em' }}>
               Về GearK
             </Typography>
@@ -118,7 +118,7 @@ export const Footer = () => {
           </Grid>
 
           {/* Col 4: Payment & Connect */}
-          <Grid item xs={12} md={3}>
+          <Grid size={{ xs: 12, md: 3 }}>
             <Typography variant="subtitle2" sx={{ color: '#FFFFFF', fontWeight: 800, textTransform: 'uppercase', mb: 2, letterSpacing: '0.05em' }}>
               Thanh toán & Chứng nhận
             </Typography>

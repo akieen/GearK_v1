@@ -12,6 +12,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Divider from '@mui/material/Divider';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
+import Drawer from '@mui/material/Drawer';
 
 import SearchIcon from '@mui/icons-material/Search';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
@@ -50,6 +51,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
 
   // Category Mega Menu State
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [treeCategories, setTreeCategories] = useState([]);
   const [categoryBrandsMap, setCategoryBrandsMap] = useState({});
   const [activeCategoryId, setActiveCategoryId] = useState(null);
@@ -217,10 +219,10 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
         }}
       >
         <Container maxWidth="lg">
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Typography variant="caption" sx={{ color: '#9CA3AF' }}>
-                Hotline: <strong style={{ color: '#FFFFFF' }}>1800 6975</strong> (8:00 - 21:00)
+              <Typography variant="caption" sx={{ color: '#9CA3AF', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                Hotline: <strong style={{ color: '#FFFFFF' }}>1800 6975</strong> <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>(8:00 - 21:00)</Box>
               </Typography>
               <Typography variant="caption" sx={{ color: '#9CA3AF', display: { xs: 'none', md: 'inline' } }}>
                 Showroom: Hà Nội & TP. Hồ Chí Minh
@@ -228,8 +230,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Quick Demo Switcher */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="caption" sx={{ color: '#9CA3AF' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              <Typography variant="caption" sx={{ color: '#9CA3AF', display: { xs: 'none', sm: 'inline' } }}>
                 1-Click Demo:
               </Typography>
               <Chip
@@ -280,9 +282,24 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
       </Box>
 
       {/* Main Navigation Bar */}
-      <Box sx={{ py: 1.5, backgroundColor: '#FFFFFF', borderBottom: '1px solid #E5E7EB' }}>
+      <Box sx={{ py: { xs: 1.25, md: 1.5 }, backgroundColor: '#FFFFFF', borderBottom: '1px solid #E5E7EB' }}>
         <Container maxWidth="lg">
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, md: 3 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: { xs: 'wrap', md: 'nowrap' }, gap: { xs: 1, md: 3 } }}>
+            {/* Mobile Hamburger Button (< md) */}
+            <IconButton
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Mở danh mục điều hướng"
+              sx={{
+                display: { xs: 'inline-flex', md: 'none' },
+                color: 'text.primary',
+                border: '1px solid #E5E7EB',
+                borderRadius: 2,
+                p: 0.85,
+              }}
+            >
+              <MenuIcon sx={{ fontSize: 22 }} />
+            </IconButton>
+
             {/* Logo */}
             <Box
               onClick={() => onNavigate('home')}
@@ -498,7 +515,16 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Search Bar */}
-            <Box ref={searchRef} sx={{ flex: 1, position: 'relative' }}>
+            <Box
+              ref={searchRef}
+              sx={{
+                flex: { xs: '1 1 100%', md: 1 },
+                order: { xs: 3, md: 0 },
+                mt: { xs: 0.5, md: 0 },
+                position: 'relative',
+                minWidth: 0,
+              }}
+            >
               <Paper
                 component="form"
                 onSubmit={handleSearchSubmit}
@@ -612,7 +638,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Header Right Actions */}
-            <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} alignItems="center">
+            <Stack direction="row" spacing={{ xs: 0.5, sm: 1.5 }} sx={{ alignItems: 'center', ml: { xs: 'auto', md: 0 } }}>
               {/* Wishlist */}
               <IconButton
                 onClick={() => onNavigate('wishlist')}
@@ -658,12 +684,13 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                       fontWeight: 700,
                       backgroundColor: '#FEE2E2',
                       color: 'primary.main',
-                      px: 1.75,
+                      px: { xs: 1.1, sm: 1.75 },
                       py: 0.8,
+                      minWidth: 'auto',
                       '&:hover': { backgroundColor: '#FECACA' },
                     }}
                   >
-                    <Box component="span" sx={{ maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <Box component="span" sx={{ maxWidth: { xs: 72, sm: 100 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {user.full_name?.split(' ').pop() || 'Tài khoản'}
                     </Box>
                   </Button>
@@ -761,8 +788,10 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                   sx={{
                     borderRadius: 2,
                     fontWeight: 800,
-                    px: 2,
-                    py: 0.9,
+                    px: { xs: 1.25, sm: 2 },
+                    py: 0.8,
+                    fontSize: { xs: '0.78rem', sm: '0.875rem' },
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   Đăng nhập
@@ -773,8 +802,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
         </Container>
       </Box>
 
-      {/* Secondary Category SubNav */}
-      <Box sx={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB', py: 0.75, display: { xs: 'none', sm: 'block' } }}>
+      {/* Secondary Category SubNav (Desktop only: md+) */}
+      <Box sx={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB', py: 0.75, display: { xs: 'none', md: 'block' } }}>
         <Container maxWidth="lg">
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, overflowX: 'auto' }}>
             <Button
@@ -823,6 +852,113 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
           </Box>
         </Container>
       </Box>
+
+      {/* Mobile Navigation Drawer (< md) */}
+      <Drawer
+        anchor="left"
+        open={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        PaperProps={{
+          sx: {
+            width: '85vw',
+            maxWidth: 320,
+            display: 'flex',
+            flexDirection: 'column',
+            bgcolor: '#FFFFFF',
+          },
+        }}
+      >
+        {/* Drawer Header */}
+        <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E5E7EB' }}>
+          <Box
+            onClick={() => {
+              setMobileDrawerOpen(false);
+              onNavigate('home');
+            }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
+          >
+            <Box sx={{ bgcolor: 'primary.main', color: '#FFFFFF', fontWeight: 900, fontSize: '1.1rem', px: 1.25, py: 0.4, borderRadius: 1.5 }}>
+              GEARK
+            </Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 900, color: 'text.primary' }}>
+              GAMING STORE
+            </Typography>
+          </Box>
+          <IconButton size="small" onClick={() => setMobileDrawerOpen(false)}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Box>
+
+        {/* Drawer Body */}
+        <Box sx={{ flex: 1, overflowY: 'auto', p: 1.5 }}>
+          <Typography variant="caption" sx={{ px: 1, fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', display: 'block', mb: 0.75 }}>
+            Điều hướng nhanh
+          </Typography>
+          <Stack spacing={0.5} sx={{ mb: 2 }}>
+            {[
+              { label: '🏠 Trang chủ', route: 'home' },
+              { label: '🔥 Tất cả sản phẩm', route: 'products' },
+              { label: `❤️ Yêu thích (${wishlistCount})`, route: 'wishlist' },
+              ...(user ? [{ label: '📦 Đơn hàng & Bảo hành', route: 'my-orders' }, { label: '👤 Thông tin tài khoản', route: 'profile' }] : []),
+              ...(isStaff ? [{ label: '⚙️ Trang Quản Trị (Admin)', route: 'admin' }] : []),
+            ].map((nav) => (
+              <Box
+                key={nav.route}
+                onClick={() => {
+                  setMobileDrawerOpen(false);
+                  onNavigate(nav.route);
+                }}
+                sx={{
+                  px: 1.5,
+                  py: 1.1,
+                  borderRadius: 2,
+                  fontWeight: currentRoute === nav.route ? 800 : 600,
+                  fontSize: '0.875rem',
+                  color: currentRoute === nav.route ? 'primary.main' : 'text.primary',
+                  bgcolor: currentRoute === nav.route ? '#FEF2F2' : 'transparent',
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: '#F8FAFC', color: 'primary.main' },
+                }}
+              >
+                {nav.label}
+              </Box>
+            ))}
+          </Stack>
+
+          <Divider sx={{ my: 1.5 }} />
+
+          <Typography variant="caption" sx={{ px: 1, fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', display: 'block', mb: 0.75 }}>
+            Danh mục sản phẩm
+          </Typography>
+          <Stack spacing={0.25}>
+            {(treeCategories.length > 0 ? treeCategories : categories).map((cat) => (
+              <Box
+                key={cat.category_id}
+                onClick={() => {
+                  setMobileDrawerOpen(false);
+                  onNavigate(`products?category=${cat.slug}`);
+                }}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  px: 1.5,
+                  py: 1.1,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: '0.875rem',
+                  color: 'text.primary',
+                  '&:hover': { bgcolor: '#FEF2F2', color: 'primary.main' },
+                }}
+              >
+                <span>{cat.category_name}</span>
+                <ChevronRightIcon sx={{ fontSize: 18, color: 'text.disabled' }} />
+              </Box>
+            ))}
+          </Stack>
+        </Box>
+      </Drawer>
     </Box>
   );
 };

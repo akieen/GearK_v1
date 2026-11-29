@@ -118,14 +118,15 @@ export default function ProductsTab({
   return (
     <Box>
       <Stack
-        direction="row"
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        flexWrap="wrap"
-        gap={2}
-        sx={{ mb: 2.5 }}
+        direction={{ xs: 'column', sm: 'row' }}
+        sx={{
+          justifyContent: 'space-between',
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: 1.5,
+          mb: 2.5,
+        }}
       >
-        <Box sx={{ pr: 2 }}>
+        <Box>
           <Typography sx={{ fontWeight: 800, fontSize: 18 }}>Quản lý sản phẩm ({products.length})</Typography>
           <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.5 }}>
             Sản phẩm tạo mới mặc định ở trạng thái <strong>Bản nháp</strong> và tồn kho = 0 cho tới khi lập phiếu nhập kho
@@ -135,7 +136,7 @@ export default function ProductsTab({
           variant="contained"
           startIcon={<AddIcon />}
           onClick={() => setShowAddProductModal(true)}
-          sx={{ whiteSpace: 'nowrap', px: 2.5, py: 1, minHeight: 40, mt: { xs: 1.5, sm: 0 } }}
+          sx={{ whiteSpace: 'nowrap', px: 2.5, py: 1, minHeight: 40, width: { xs: '100%', sm: 'auto' } }}
         >
           Thêm sản phẩm mới
         </Button>
@@ -169,10 +170,10 @@ export default function ProductsTab({
           })}
         </Stack>
 
-        <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1.5} sx={{ pt: 0.5 }}>
-          <Stack direction="row" alignItems="center" spacing={1.25}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5, pt: 0.5 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
             <Typography sx={{ fontWeight: 700, fontSize: 13 }}>Lọc danh sách:</Typography>
-            <Select size="small" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} sx={{ fontSize: 13, fontWeight: 600, minWidth: 160 }}>
+            <Select size="small" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} sx={{ fontSize: 13, fontWeight: 600, width: { xs: '100%', sm: 180 } }}>
               <MenuItem value="all">Tất cả ({statusCounts.all})</MenuItem>
               <MenuItem value="draft">Bản nháp ({statusCounts.draft})</MenuItem>
               <MenuItem value="active">Đang kinh doanh ({statusCounts.active})</MenuItem>
@@ -191,8 +192,8 @@ export default function ProductsTab({
       </Paper>
 
       {/* BẢNG DANH SÁCH SẢN PHẨM */}
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 2, border: '1px solid #E5E7EB' }}>
-        <Table size="small">
+      <TableContainer component={Paper} elevation={0} sx={{ width: '100%', overflowX: 'auto', borderRadius: 2, border: '1px solid #E5E7EB' }}>
+        <Table size="small" sx={{ minWidth: 800 }}>
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 700, width: 64 }}>Ảnh</TableCell>

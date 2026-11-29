@@ -182,27 +182,27 @@ export const ProfilePage = ({ onNavigate }) => {
         <Grid container spacing={3.5}>
           {/* Left: 1 khung duy nhất cho User Profile Form */}
           <Grid size={{ xs: 12, md: 5 }}>
-            <Paper elevation={1} sx={{ p: 3.5, borderRadius: 0, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
+            <Paper elevation={1} sx={{ p: { xs: 2, sm: 3.5 }, borderRadius: 3, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
                 <Avatar
                   sx={{
-                    width: 64,
-                    height: 64,
+                    width: { xs: 52, sm: 64 },
+                    height: { xs: 52, sm: 64 },
                     backgroundColor: 'primary.main',
                     fontWeight: 900,
                     fontSize: '1.5rem',
+                    flexShrink: 0,
                   }}
                 >
                   {user.full_name?.charAt(0) || 'G'}
                 </Avatar>
-                <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 900, wordBreak: 'break-word' }}>
                     {user.full_name}
                   </Typography>
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', wordBreak: 'break-all' }}>
                     {user.email}
                   </Typography>
-
                 </Box>
               </Box>
 
@@ -245,7 +245,7 @@ export const ProfilePage = ({ onNavigate }) => {
 
           {/* Right: Address Book */}
           <Grid size={{ xs: 12, md: 7 }}>
-            <Paper elevation={1} sx={{ p: 3.5, borderRadius: 0, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
+            <Paper elevation={1} sx={{ p: { xs: 2, sm: 3.5 }, borderRadius: 3, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
                 <LocationOnIcon sx={{ color: 'primary.main', fontSize: 24 }} />
                 <Typography variant="h6" sx={{ fontWeight: 900 }}>

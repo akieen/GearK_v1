@@ -250,11 +250,11 @@ export const ProductsPage = ({
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: {
-                    xs: 'repeat(1, 1fr)',
-                    sm: 'repeat(2, 1fr)',
-                    md: 'repeat(3, 1fr)',
+                    xs: 'repeat(2, minmax(0, 1fr))',
+                    sm: 'repeat(2, minmax(0, 1fr))',
+                    md: 'repeat(3, minmax(0, 1fr))',
                   },
-                  gap: 2.5,
+                  gap: { xs: 1.25, sm: 2.5 },
                 }}
               >
                 {products.map((prod) => (

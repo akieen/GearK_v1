@@ -55,11 +55,11 @@ export const WishlistPage = ({ onNavigate }) => {
             sx={{
               display: 'grid',
               gridTemplateColumns: {
-                xs: 'repeat(1, 1fr)',
-                sm: 'repeat(2, 1fr)',
-                md: 'repeat(4, 1fr)',
+                xs: 'repeat(2, minmax(0, 1fr))',
+                sm: 'repeat(2, minmax(0, 1fr))',
+                md: 'repeat(4, minmax(0, 1fr))',
               },
-              gap: 2.5,
+              gap: { xs: 1.25, sm: 2.5 },
             }}
           >
             {wishlistItems.map((prod) => (

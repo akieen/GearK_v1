@@ -21,6 +21,8 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import CircularProgress from '@mui/material/CircularProgress';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -69,6 +71,8 @@ const PRESETS = {
 
 export default function VariantsTab({ products, formatPrice, isAdmin, Icons, targetProductId }) {
   const toast = useToast();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [selectedProductId, setSelectedProductId] = useState(targetProductId || '');
   const [productDetail, setProductDetail] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -340,21 +344,24 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
 
       <Stack spacing={1}>
         {specsList.map((item, idx) => (
-          <Stack key={idx} direction="row" alignItems="center" spacing={1}>
+          <Stack key={idx} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
             <TextField
               size="small" placeholder="Tên thông số (VD: Màu sắc, DPI, Switch...)" value={item.key}
               onChange={(e) => updateSpecRow(setSpecsList, idx, 'key', e.target.value)}
               sx={{ flex: 1, bgcolor: '#FFF' }}
             />
-            <Typography sx={{ fontWeight: 800, color: 'text.disabled' }}>:</Typography>
-            <TextField
-              size="small" placeholder="Giá trị (VD: Đen nhám, 35.000 DPI...)" value={item.value}
-              onChange={(e) => updateSpecRow(setSpecsList, idx, 'value', e.target.value)}
-              sx={{ flex: 1.5, bgcolor: '#FFF' }}
-            />
-            <IconButton size="small" color="error" onClick={() => removeSpecRow(setSpecsList, idx)}>
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
+            <Typography sx={{ fontWeight: 800, color: 'text.disabled', display: { xs: 'none', sm: 'block' } }}>:</Typography>
+            <Stack direction="row" spacing={1} sx={{ flex: 1.5, alignItems: 'center' }}>
+              <TextField
+                fullWidth
+                size="small" placeholder="Giá trị (VD: Đen nhám, 35.000 DPI...)" value={item.value}
+                onChange={(e) => updateSpecRow(setSpecsList, idx, 'value', e.target.value)}
+                sx={{ flex: 1, bgcolor: '#FFF' }}
+              />
+              <IconButton size="small" color="error" onClick={() => removeSpecRow(setSpecsList, idx)}>
+                <DeleteOutlineIcon fontSize="small" />
+              </IconButton>
+            </Stack>
           </Stack>
         ))}
       </Stack>
@@ -372,11 +379,13 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
 
   return (
     <Box>
-      <Paper elevation={0} sx={{ p: 2, mb: 2.5, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ flex: 1, minWidth: 260 }}>
-          {Icons?.Sliders && <Icons.Sliders size={20} style={{ color: '#E30019' }} />}
-          <Typography sx={{ fontWeight: 800, fontSize: 14, whiteSpace: 'nowrap' }}>Chọn sản phẩm:</Typography>
-          <Select size="small" value={selectedProductId} onChange={(e) => setSelectedProductId(e.target.value)} sx={{ maxWidth: 400, width: '100%', fontWeight: 600 }}>
+      <Paper elevation={0} sx={{ p: 2, mb: 2.5, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, flex: 1, minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            {Icons?.Sliders && <Icons.Sliders size={20} style={{ color: '#E30019' }} />}
+            <Typography sx={{ fontWeight: 800, fontSize: 14, whiteSpace: 'nowrap' }}>Chọn sản phẩm:</Typography>
+          </Stack>
+          <Select size="small" value={selectedProductId} onChange={(e) => setSelectedProductId(e.target.value)} sx={{ maxWidth: { sm: 400 }, width: '100%', fontWeight: 600 }}>
             {products.map((p) => (
               <MenuItem key={p.product_id} value={p.product_id}>{p.product_name} ({p.brand_name || 'GearK'})</MenuItem>
             ))}
@@ -388,6 +397,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
           color={showAddForm ? 'inherit' : 'primary'}
           startIcon={showAddForm ? <CloseIcon /> : <AddIcon />}
           onClick={() => setShowAddForm(!showAddForm)}
+          sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap' }}
         >
           {showAddForm ? 'Đóng form' : 'Thêm biến thể (Variant)'}
         </Button>
@@ -476,11 +486,11 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
         </Paper>
       )}
 
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0' }}>
+      <TableContainer component={Paper} elevation={0} sx={{ width: '100%', overflowX: 'auto', borderRadius: 3, border: '1px solid #E2E8F0' }}>
         {loadingDetail ? (
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Đang tải dữ liệu biến thể...</Box>
         ) : (
-          <Table size="small">
+          <Table size="small" sx={{ minWidth: 820 }}>
             <TableHead>
               <TableRow>
                 <TableCell>SKU</TableCell>
@@ -601,14 +611,14 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
       </TableContainer>
 
       {/* Edit Variant Modal */}
-      <Dialog open={Boolean(editingVariant)} onClose={() => setEditingVariant(null)} maxWidth="sm" fullWidth>
+      <Dialog open={Boolean(editingVariant)} onClose={() => setEditingVariant(null)} fullScreen={isMobile} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 17 }}>
           Cập nhật biến thể: {editingVariant?.sku}
           <IconButton size="small" onClick={() => setEditingVariant(null)}><CloseIcon /></IconButton>
         </DialogTitle>
         <Box component="form" onSubmit={handleUpdateVariant}>
           <DialogContent dividers>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, mb: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 1.5 }}>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Mã SKU</Typography>
                 <TextField fullWidth size="small" disabled value={editingVariant?.sku || ''} sx={{ bgcolor: '#F3F4F6' }} />
@@ -648,7 +658,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
       </Dialog>
 
       {/* Variant Images Manager Modal */}
-      <Dialog open={Boolean(managingVariantImages)} onClose={() => setManagingVariantImages(null)} maxWidth="md" fullWidth>
+      <Dialog open={Boolean(managingVariantImages)} onClose={() => setManagingVariantImages(null)} fullScreen={isMobile} maxWidth="md" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 2 }}>
           <Stack direction="row" alignItems="center" spacing={1.25}>
             <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: 'primary.light', color: 'primary.main', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

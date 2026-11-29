@@ -119,11 +119,13 @@ export const theme = createTheme({
         },
         html: {
           scrollBehavior: 'smooth',
+          overflowX: 'hidden',
         },
         body: {
           backgroundColor: '#F4F5F7',
           color: '#111827',
           minHeight: '100vh',
+          overflowX: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           WebkitFontSmoothing: 'antialiased',
@@ -152,6 +154,22 @@ export const theme = createTheme({
           borderRadius: 4,
           '&:hover': {
             background: '#94A3B8',
+          },
+        },
+      },
+    },
+    MuiContainer: {
+      styleOverrides: {
+        root: {
+          paddingLeft: 12,
+          paddingRight: 12,
+          '@media (min-width: 600px)': {
+            paddingLeft: 20,
+            paddingRight: 20,
+          },
+          '@media (min-width: 900px)': {
+            paddingLeft: 24,
+            paddingRight: 24,
           },
         },
       },

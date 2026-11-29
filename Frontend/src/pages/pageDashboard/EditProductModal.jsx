@@ -12,6 +12,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 import Chip from '@mui/material/Chip';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import CloseIcon from '@mui/icons-material/Close';
 
@@ -65,6 +67,8 @@ export default function EditProductModal({
   onManageVariants,
   Icons,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
@@ -108,7 +112,7 @@ export default function EditProductModal({
   };
 
   return (
-    <Dialog open={Boolean(editingProduct)} onClose={() => setEditingProduct(null)} maxWidth="sm" fullWidth>
+    <Dialog open={Boolean(editingProduct)} onClose={() => setEditingProduct(null)} fullScreen={isMobile} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 2 }}>
         <Stack direction="row" alignItems="center" spacing={1.25}>
           <Box sx={{ width: 34, height: 34, borderRadius: 2, bgcolor: '#EFF6FF', color: '#2563EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -145,7 +149,7 @@ export default function EditProductModal({
             <TextField fullWidth size="small" required placeholder="VD: Chuột Razer DeathAdder V3 Pro" value={name} onChange={(e) => setName(e.target.value)} />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
             <Box>
               <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.75 }}>Danh mục *</Typography>
               <Select fullWidth size="small" required displayEmpty value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>

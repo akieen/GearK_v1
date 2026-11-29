@@ -24,6 +24,8 @@ import Grid from '@mui/material/Grid';
 import Alert from '@mui/material/Alert';
 import Tooltip from '@mui/material/Tooltip';
 import CircularProgress from '@mui/material/CircularProgress';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import SearchIcon from '@mui/icons-material/Search';
 import VerifiedUserIcon from '@mui/icons-material/VerifiedUser';
@@ -42,6 +44,8 @@ import { AppButton } from '../../components/ui/AppButton';
 
 export default function WarrantyTab({ isAdmin, formatPrice, Icons }) {
   const toast = useToast();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [claims, setClaims] = useState([]);
   const [counts, setCounts] = useState({ all: 0, pending: 0, approved: 0, repairing: 0, completed: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
@@ -273,7 +277,7 @@ export default function WarrantyTab({ isAdmin, formatPrice, Icons }) {
       {/* Main Table Container */}
       <Paper elevation={0} sx={{ p: 2.5, borderRadius: 3, bgcolor: '#FFFFFF', border: '1px solid #E2E8F0' }}>
         {/* Top Controls: Filter Pills & Search */}
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between" alignItems="center" sx={{ mb: 2.5 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' }, mb: 2.5 }}>
           {/* Status Pills */}
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
             {filterTabs.map((tab) => {
@@ -316,7 +320,7 @@ export default function WarrantyTab({ isAdmin, formatPrice, Icons }) {
         </Stack>
 
         {/* Claims Table */}
-        <TableContainer>
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
           <Table sx={{ minWidth: 800 }}>
             <TableHead sx={{ bgcolor: '#F8FAFC' }}>
               <TableRow>
@@ -528,7 +532,14 @@ export default function WarrantyTab({ isAdmin, formatPrice, Icons }) {
       </Paper>
 
       {/* Review / Process Modal */}
-      <Dialog open={!!selectedClaim} onClose={handleCloseReview} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3, p: 1 } }}>
+      <Dialog
+        open={!!selectedClaim}
+        onClose={handleCloseReview}
+        fullScreen={isMobile}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, p: { xs: 0, sm: 1 } } }}
+      >
         {selectedClaim && (
           <form onSubmit={handleUpdateStatus}>
             <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

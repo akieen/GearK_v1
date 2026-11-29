@@ -11,6 +11,8 @@ import TextField from '@mui/material/TextField';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import Radio from '@mui/material/Radio';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -39,6 +41,8 @@ const ROLE_OPTIONS = [
 ];
 
 export default function UsersTab({ user, isAdmin = true, toast }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const canManage = isAdmin ?? true;
   const [users, setUsers] = useState([]);
   const [summary, setSummary] = useState({ total_users: 0, total_admins: 0, total_staff: 0, total_customers: 0 });
@@ -189,7 +193,7 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2} sx={{ mb: 2.5 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5, mb: 2.5 }}>
         <Box>
           <Typography sx={{ fontSize: 20, fontWeight: 800 }}>Quản Lý Nhân Viên & Khách Hàng</Typography>
           <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.5 }}>
@@ -197,7 +201,7 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
           </Typography>
         </Box>
         {canManage && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowAddModal(true)}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setShowAddModal(true)} sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap' }}>
             Thêm Nhân Viên (Staff)
           </Button>
         )}
@@ -244,13 +248,13 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
           value={searchTerm}
           onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
           InputProps={{ endAdornment: <SearchIcon sx={{ fontSize: 18, color: 'text.disabled' }} /> }}
-          sx={{ width: 260, '& .MuiOutlinedInput-root': { borderRadius: 5, bgcolor: '#F8FAFC' }, '& input': { fontSize: 13, py: 0.85 } }}
+          sx={{ width: { xs: '100%', sm: 260 }, '& .MuiOutlinedInput-root': { borderRadius: 5, bgcolor: '#F8FAFC' }, '& input': { fontSize: 13, py: 0.85 } }}
         />
       </Paper>
 
       <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #EEF2F6', overflow: 'hidden', mb: 4 }}>
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small">
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Người dùng</TableCell>
@@ -372,8 +376,8 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
         <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
           Quy định rõ ràng quyền hạn của từng cấp tài khoản nhằm bảo đảm tính toàn vẹn và bảo mật dữ liệu của GearK
         </Typography>
-        <TableContainer>
-          <Table size="small">
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 680 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Hành động / Phân hệ</TableCell>
@@ -403,7 +407,7 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
       </Paper>
 
       {/* Modal: Thêm Nhân Viên Mới */}
-      <Dialog open={showAddModal} onClose={() => setShowAddModal(false)} maxWidth="xs" fullWidth>
+      <Dialog open={showAddModal} onClose={() => setShowAddModal(false)} fullScreen={isMobile} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 17 }}>
           Thêm Nhân Viên Vận Hành (Staff)
           <IconButton size="small" onClick={() => setShowAddModal(false)}><CloseIcon fontSize="small" /></IconButton>
@@ -455,7 +459,7 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
       </Dialog>
 
       {/* Modal: Đổi Vai Trò / Phân Quyền */}
-      <Dialog open={Boolean(editingUser)} onClose={() => setEditingUser(null)} maxWidth="xs" fullWidth>
+      <Dialog open={Boolean(editingUser)} onClose={() => setEditingUser(null)} fullScreen={isMobile} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 17 }}>
           Phân Quyền Cho "{editingUser?.full_name}"
           <IconButton size="small" onClick={() => setEditingUser(null)}><CloseIcon fontSize="small" /></IconButton>

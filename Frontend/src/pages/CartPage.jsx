@@ -120,10 +120,10 @@ export const CartPage = ({ onNavigate }) => {
                     <Box
                       key={item.cart_item_id}
                       sx={{
-                        p: 2.5,
+                        p: { xs: 1.75, sm: 2.5 },
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 2,
+                        gap: { xs: 1.5, sm: 2 },
                         flexWrap: { xs: 'wrap', sm: 'nowrap' },
                       }}
                     >
@@ -134,8 +134,8 @@ export const CartPage = ({ onNavigate }) => {
                         alt={item.product_name}
                         onClick={() => onNavigate(`product/${item.slug}`)}
                         sx={{
-                          width: 80,
-                          height: 80,
+                          width: { xs: 64, sm: 80 },
+                          height: { xs: 64, sm: 80 },
                           objectFit: 'contain',
                           p: 0.5,
                           borderRadius: 2,
@@ -147,7 +147,7 @@ export const CartPage = ({ onNavigate }) => {
                       />
 
                       {/* Thông tin sản phẩm */}
-                      <Box sx={{ flex: 1, minWidth: { xs: '100%', sm: 0 } }}>
+                      <Box sx={{ flex: 1, minWidth: { xs: 'calc(100% - 80px)', sm: 0 } }}>
                         <Typography
                           variant="subtitle1"
                           onClick={() => onNavigate(`product/${item.slug}`)}
@@ -202,7 +202,7 @@ export const CartPage = ({ onNavigate }) => {
                       </Box>
 
                       {/* Cột giá tiền */}
-                      <Box sx={{ textAlign: 'right', minWidth: 115 }}>
+                      <Box sx={{ textAlign: 'right', minWidth: { xs: 'auto', sm: 115 }, ml: { xs: 'auto', sm: 0 } }}>
                         <Typography variant="subtitle1" sx={{ fontWeight: 900, color: 'primary.main' }}>
                           {formatPrice(unitPrice * item.quantity)}
                         </Typography>

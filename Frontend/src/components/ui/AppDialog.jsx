@@ -32,10 +32,13 @@ export const AppDialog = ({
       maxWidth={!isCustomWidth ? maxWidth : false}
       PaperProps={{
         sx: {
+          m: { xs: 1.5, sm: 3 },
+          width: { xs: 'calc(100% - 24px)', sm: '100%' },
+          maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 64px)' },
           borderRadius: 3.5,
           boxShadow: '0 20px 48px rgba(0, 0, 0, 0.16)',
           overflow: 'hidden',
-          ...(isCustomWidth && { maxWidth: `${maxWidth}px`, width: '100%' }),
+          ...(isCustomWidth && { maxWidth: `${maxWidth}px` }),
           ...sx,
         },
       }}
@@ -45,21 +48,21 @@ export const AppDialog = ({
         <DialogTitle
           sx={{
             m: 0,
-            p: 2.5,
-            pb: 2,
+            p: { xs: 2, sm: 2.5 },
+            pb: { xs: 1.5, sm: 2 },
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             borderBottom: '1px solid #F1F5F9',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
             {headerIcon && (
-              <Box sx={{ display: 'flex', color: 'primary.main' }}>
+              <Box sx={{ display: 'flex', color: 'primary.main', flexShrink: 0 }}>
                 {headerIcon}
               </Box>
             )}
-            <Typography variant="h6" component="div" sx={{ fontWeight: 800 }}>
+            <Typography variant="h6" component="div" sx={{ fontWeight: 800, fontSize: { xs: '1rem', sm: '1.125rem' } }}>
               {title}
             </Typography>
           </Box>
@@ -80,15 +83,17 @@ export const AppDialog = ({
         </DialogTitle>
       )}
 
-      <DialogContent sx={{ p: 3 }}>
+      <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
         {children}
       </DialogContent>
 
       {actions && (
         <DialogActions
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
             pt: 1.5,
+            flexWrap: 'wrap',
+            gap: 1,
             borderTop: '1px solid #F1F5F9',
             backgroundColor: '#FAFAFA',
           }}

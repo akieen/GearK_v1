@@ -132,7 +132,7 @@ export const ChangePasswordPage = ({ onNavigate }) => {
 
           <Box component="form" onSubmit={handleChangePassword}>
             <AppInput
-              topLabel="Mật khẩu hiện tại *"
+              topLabel="Mật khẩu hiện tại"
               type="password"
               placeholder="Nhập mật khẩu hiện tại của bạn..."
               value={oldPassword}
@@ -141,7 +141,7 @@ export const ChangePasswordPage = ({ onNavigate }) => {
             />
 
             <AppInput
-              topLabel="Mật khẩu mới *"
+              topLabel="Mật khẩu mới"
               type="password"
               placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..."
               value={newPassword}
@@ -150,7 +150,7 @@ export const ChangePasswordPage = ({ onNavigate }) => {
             />
 
             <AppInput
-              topLabel="Xác nhận lại mật khẩu mới *"
+              topLabel="Xác nhận lại mật khẩu mới"
               type="password"
               placeholder="Nhập lại mật khẩu mới..."
               value={confirmPassword}
@@ -167,11 +167,11 @@ export const ChangePasswordPage = ({ onNavigate }) => {
               Để bảo mật tài khoản tốt nhất, hãy dùng mật khẩu tối thiểu 6 ký tự kết hợp chữ hoa, chữ thường và số.
             </Alert>
 
-            <Stack direction="row" spacing={1.5} justifyContent="flex-end">
+            <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1.5} sx={{ justifyContent: 'flex-end' }}>
               <Button
                 variant="outlined"
                 onClick={() => onNavigate('profile')}
-                sx={{ textTransform: 'none', borderRadius: 2, fontWeight: 700, px: 2.5 }}
+                sx={{ textTransform: 'none', borderRadius: 2, fontWeight: 700, px: 2.5, width: { xs: '100%', sm: 'auto' } }}
               >
                 Hủy bỏ
               </Button>
@@ -179,7 +179,7 @@ export const ChangePasswordPage = ({ onNavigate }) => {
                 type="submit"
                 variant="primary"
                 loading={loading}
-                sx={{ px: 3 }}
+                sx={{ px: 3, width: { xs: '100%', sm: 'auto' } }}
               >
                 Cập nhật mật khẩu
               </AppButton>

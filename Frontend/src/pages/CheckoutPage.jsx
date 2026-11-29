@@ -271,7 +271,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
           <Grid size={{ xs: 12, md: 7.5 }}>
             <Stack spacing={3}>
               {/* Section 1: Delivery Address */}
-              <Paper elevation={1} sx={{ p: 3, borderRadius: 3, border: '1px solid #E5E7EB' }}>
+              <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid #E5E7EB' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <LocationOnIcon sx={{ color: 'primary.main', fontSize: 22 }} />
@@ -384,7 +384,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
               </Paper>
 
               {/* Section 2: Payment Method */}
-              <Paper elevation={1} sx={{ p: 3, borderRadius: 3, border: '1px solid #E5E7EB' }}>
+              <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid #E5E7EB' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                   <PaymentIcon sx={{ color: 'primary.main', fontSize: 22 }} />
                   <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>
@@ -519,7 +519,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
               </Paper>
 
               {/* Section 3: Notes */}
-              <Paper elevation={1} sx={{ p: 3, borderRadius: 3, border: '1px solid #E5E7EB' }}>
+              <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid #E5E7EB' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
                   <EditNoteIcon sx={{ color: 'primary.main', fontSize: 22 }} />
                   <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>
@@ -539,8 +539,8 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
           </Grid>
 
           {/* Right Summary Box */}
-          <Grid size={{ xs: 12, md: 4.5 }} sx={{ position: { md: 'sticky' }, top: 24, alignSelf: 'flex-start' }}>
-            <Paper elevation={1} sx={{ p: 3, borderRadius: 3, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
+          <Grid size={{ xs: 12, md: 4.5 }} sx={{ position: { xs: 'static', md: 'sticky' }, top: 24, alignSelf: 'flex-start', width: '100%' }}>
+            <Paper elevation={1} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid #E5E7EB', backgroundColor: '#FFFFFF' }}>
               <Typography variant="h6" sx={{ fontWeight: 900, mb: 2 }}>
                 Đơn hàng của bạn ({cart.items.length} món)
               </Typography>

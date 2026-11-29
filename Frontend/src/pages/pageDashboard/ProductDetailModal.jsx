@@ -18,6 +18,8 @@ import TableRow from '@mui/material/TableRow';
 import Paper from '@mui/material/Paper';
 import Divider from '@mui/material/Divider';
 import CircularProgress from '@mui/material/CircularProgress';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
@@ -37,6 +39,8 @@ export default function ProductDetailModal({
   onManageVariants,
   formatPrice,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(false);
   const [activeImage, setActiveImage] = useState('');
@@ -123,7 +127,7 @@ export default function ProductDetailModal({
   }, [product]);
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={onClose} fullScreen={isMobile} maxWidth="md" fullWidth>
       <DialogTitle
         sx={{
           display: 'flex',
@@ -377,9 +381,9 @@ export default function ProductDetailModal({
               <TableContainer
                 component={Paper}
                 elevation={0}
-                sx={{ borderRadius: 2, border: '1px solid #E2E8F0', overflow: 'hidden' }}
+                sx={{ width: '100%', overflowX: 'auto', borderRadius: 2, border: '1px solid #E2E8F0' }}
               >
-                <Table size="small">
+                <Table size="small" sx={{ minWidth: 650 }}>
                   <TableHead>
                     <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                       <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#475569' }}>SKU</TableCell>

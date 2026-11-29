@@ -60,10 +60,10 @@ export default function OrdersTab({
 
   return (
     <Box>
-      <Paper elevation={0} sx={{ p: 1.5, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={1.25}>
+      <Paper elevation={0} sx={{ p: 1.5, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
           <Typography sx={{ fontWeight: 700, fontSize: 13 }}>Lọc theo trạng thái:</Typography>
-          <Select size="small" displayEmpty value={orderFilter} onChange={handleFilterChange} sx={{ fontSize: 13, fontWeight: 600, minWidth: 160, bgcolor: '#F9FAFB' }}>
+          <Select size="small" displayEmpty value={orderFilter} onChange={handleFilterChange} sx={{ fontSize: 13, fontWeight: 600, width: { xs: '100%', sm: 180 }, bgcolor: '#F9FAFB' }}>
             <MenuItem value="">Tất cả trạng thái</MenuItem>
             {ORDER_STATUS_OPTIONS.map((opt) => (
               <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
@@ -74,13 +74,13 @@ export default function OrdersTab({
           </Typography>
         </Stack>
 
-        <Button size="small" onClick={() => fetchOrders && fetchOrders(orderFilter)} sx={{ fontSize: 12.5, fontWeight: 700 }}>
+        <Button size="small" onClick={() => fetchOrders && fetchOrders(orderFilter)} sx={{ fontSize: 12.5, fontWeight: 700, alignSelf: { xs: 'flex-end', sm: 'center' } }}>
           Làm mới danh sách
         </Button>
       </Paper>
 
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-        <Table size="small">
+      <TableContainer component={Paper} elevation={0} sx={{ width: '100%', overflowX: 'auto', borderRadius: 3, border: '1px solid #E2E8F0' }}>
+        <Table size="small" sx={{ minWidth: 760 }}>
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>Mã đơn</TableCell>

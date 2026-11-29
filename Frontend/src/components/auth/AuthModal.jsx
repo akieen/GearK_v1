@@ -288,8 +288,7 @@ export const AuthModal = () => {
       open={authModalOpen}
       onClose={closeAuthModal}
       maxWidth="xs"
-      PaperProps={{ sx: { maxWidth: 440, width: '100%' } }}
-      sx={{ '& .MuiDialog-paper': { maxWidth: 440, width: '100%' } }}
+      sx={{ maxWidth: 440 }}
       title={dialogTitle}
       headerIcon={dialogHeaderIcon}
     >
@@ -388,7 +387,7 @@ export const AuthModal = () => {
               sx={{ mb: 1.5 }}
             />
 
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '12.5px' }}>
                 Chưa nhận được mã?
               </Typography>
@@ -485,7 +484,7 @@ export const AuthModal = () => {
               sx={{ mb: 2 }}
             />
 
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2.5 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.5, mb: 2.5 }}>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '12.5px' }}>
                 Chưa nhận được mã?
               </Typography>
@@ -631,7 +630,7 @@ export const AuthModal = () => {
             </Typography>
           </Divider>
 
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={0.75}>
             {QUICK_ROLES.map(({ role, label, variant }) => (
               <AppButton
                 key={role}
@@ -640,6 +639,7 @@ export const AuthModal = () => {
                 fullWidth
                 disabled={submitting}
                 onClick={() => handleQuick(role)}
+                sx={{ px: { xs: 0.75, sm: 1.5 }, fontSize: { xs: '0.75rem', sm: '0.8125rem' }, whiteSpace: 'nowrap' }}
               >
                 {label}
               </AppButton>

@@ -13,6 +13,8 @@ import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -59,6 +61,8 @@ export default function CouponsTab({
   // Pagination state
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const paginatedCoupons = useMemo(() => {
     const start = page * rowsPerPage;
@@ -156,7 +160,7 @@ export default function CouponsTab({
         </Box>
       </Paper>
 
-      <Dialog open={Boolean(editingCoupon)} onClose={() => setEditingCoupon(null)} maxWidth="xs" fullWidth>
+      <Dialog open={Boolean(editingCoupon)} onClose={() => setEditingCoupon(null)} fullScreen={isMobile} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 16 }}>
           Chỉnh sửa mã: {editingCoupon?.coupon_code}
           <IconButton size="small" onClick={() => setEditingCoupon(null)}><CloseIcon fontSize="small" /></IconButton>
@@ -167,7 +171,7 @@ export default function CouponsTab({
               <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Mã Code</Typography>
               <TextField fullWidth size="small" required value={editCode} onChange={(e) => setEditCode(e.target.value)} />
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Loại</Typography>
                 <Select fullWidth size="small" value={editType} onChange={(e) => setEditType(e.target.value)}>
@@ -184,7 +188,7 @@ export default function CouponsTab({
               <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Giới hạn lượt dùng</Typography>
               <TextField fullWidth size="small" type="number" inputProps={{ min: 1 }} placeholder="Không giới hạn" value={editLimit} onChange={(e) => setEditLimit(e.target.value)} />
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Ngày bắt đầu</Typography>
                 <TextField fullWidth size="small" type="date" value={editStart} onChange={(e) => setEditStart(e.target.value)} />
@@ -202,8 +206,8 @@ export default function CouponsTab({
         </Box>
       </Dialog>
 
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-        <Table size="small">
+      <TableContainer component={Paper} elevation={0} sx={{ width: '100%', overflowX: 'auto', borderRadius: 3, border: '1px solid #E2E8F0' }}>
+        <Table size="small" sx={{ minWidth: 720 }}>
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>Mã giảm giá</TableCell>

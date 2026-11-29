@@ -78,16 +78,16 @@ export const HomePage = ({
             </Tabs>
           </Box>
 
-          {/* Products Grid (CSS Grid: 4 columns on desktop, 2 on tablet, 1 on mobile) */}
+          {/* Products Grid (CSS Grid: 4 columns on desktop, 2 on mobile/tablet) */}
           <Box
             sx={{
               display: 'grid',
               gridTemplateColumns: {
-                xs: 'repeat(1, 1fr)',
-                sm: 'repeat(2, 1fr)',
-                md: 'repeat(4, 1fr)',
+                xs: 'repeat(2, minmax(0, 1fr))',
+                sm: 'repeat(2, minmax(0, 1fr))',
+                md: 'repeat(4, minmax(0, 1fr))',
               },
-              gap: 2.5,
+              gap: { xs: 1.25, sm: 2.5 },
             }}
           >
             {filteredProducts.map((prod) => (

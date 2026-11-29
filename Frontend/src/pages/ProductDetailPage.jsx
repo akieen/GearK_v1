@@ -212,7 +212,7 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
               >
                 {isWish ? <FavoriteIcon sx={{ color: 'primary.main' }} /> : <FavoriteBorderIcon />}
               </IconButton>
-              <Box sx={{ width: '100%', height: { xs: 260, sm: 360 }, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Box sx={{ width: '100%', aspectRatio: { xs: '1 / 1', sm: '4 / 3' }, maxHeight: 380, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Box component="img" src={selectedImage || product.thumbnail_url} alt={product.product_name} sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
               </Box>
             </Paper>
@@ -313,10 +313,10 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
 
               {/* CTA Buttons */}
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                <AppButton variant="outline" size="large" fullWidth startIcon={<ShoppingCartIcon />} onClick={() => addToCart(selectedVariant?.variant_id, quantity)}>
+                <AppButton variant="outline" size="large" fullWidth startIcon={<ShoppingCartIcon />} onClick={() => addToCart(selectedVariant?.variant_id, quantity)} sx={{ minHeight: 46 }}>
                   Thêm vào giỏ
                 </AppButton>
-                <AppButton variant="primary" size="large" fullWidth glow startIcon={<FlashOnIcon />} onClick={handleBuyNow}>
+                <AppButton variant="primary" size="large" fullWidth glow startIcon={<FlashOnIcon />} onClick={handleBuyNow} sx={{ minHeight: 46 }}>
                   Mua ngay
                 </AppButton>
               </Stack>
@@ -379,9 +379,9 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
           </Paper>
 
           {/* Cột phải: Thông số kỹ thuật */}
-          <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFF', height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <Paper elevation={0} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid #E2E8F0', bgcolor: '#FFF', height: '100%', display: 'flex', flexDirection: 'column', overflowX: 'auto' }}>
             <Typography variant="h6" sx={{ fontWeight: 800, mb: 2 }}>Thông số kỹ thuật</Typography>
-            <Table size="small">
+            <Table size="small" sx={{ width: '100%' }}>
               <TableBody>
                 <TableRow><TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: '40%' }}>Thương hiệu</TableCell><TableCell>{product.brand_name}</TableCell></TableRow>
                 <TableRow><TableCell sx={{ fontWeight: 700, color: 'text.secondary' }}>Danh mục</TableCell><TableCell>{product.category_name}</TableCell></TableRow>

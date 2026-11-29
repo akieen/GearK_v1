@@ -24,6 +24,8 @@ import TableRow from '@mui/material/TableRow';
 import Tooltip from '@mui/material/Tooltip';
 import Divider from '@mui/material/Divider';
 import Autocomplete from '@mui/material/Autocomplete';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useTheme } from '@mui/material/styles';
 
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -45,6 +47,8 @@ const TX_BADGES = {
 
 export default function InventoryTab({ Icons, initialImportTarget, onClearImportTarget }) {
   const toast = useToast();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [activeSubTab, setActiveSubTab] = useState('items');
 
   const [items, setItems] = useState([]);
@@ -401,14 +405,14 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
 
   return (
     <Box>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
         <Box>
           <Typography sx={{ fontSize: 20, fontWeight: 900 }}>📦 Quản lý kho hàng & Xuất Nhập Tồn</Typography>
           <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mt: 0.5 }}>
             Theo dõi tồn kho thời gian thực, nhập hàng từ nhà phân phối và quản lý xuất kho
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1.25}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
           <Button variant="contained" color="success" startIcon={<AddIcon />} onClick={() => handleOpenImport()}>
             + Nhập hàng (Nhiều SP)
           </Button>
@@ -444,8 +448,8 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
 
       {activeSubTab === 'items' && (
         <Box>
-          <Paper elevation={0} sx={{ p: 1.75, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ flex: 1, minWidth: 260 }}>
+          <Paper elevation={0} sx={{ p: 1.75, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, flex: 1, minWidth: 0 }}>
               <TextField
                 size="small" placeholder="Tìm tên sản phẩm, mã SKU, phiên bản..." value={searchKeyword}
                 onChange={(e) => { setSearchKeyword(e.target.value); setItemsPage(1); }}
@@ -489,7 +493,7 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
                 </Button>
               </Box>
             ) : (
-              <Table size="small">
+              <Table size="small" sx={{ minWidth: 760 }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                     <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>Sản phẩm / Biến thể</TableCell>
@@ -600,7 +604,7 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
             ) : transactions.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4.5, color: 'text.secondary' }}>Chưa có giao dịch kho nào được ghi nhận</Box>
             ) : (
-              <Table size="small">
+              <Table size="small" sx={{ minWidth: 760 }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                     <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>Mã GD & Thời gian</TableCell>
@@ -653,7 +657,7 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
       {/* ========================================================= */}
       {/* MODAL: NHẬP HÀNG VÀO KHO (HỖ TRỢ NHIỀU SẢN PHẨM)         */}
       {/* ========================================================= */}
-      <Dialog open={showImportModal} onClose={() => setShowImportModal(false)} maxWidth="md" fullWidth>
+      <Dialog open={showImportModal} onClose={() => setShowImportModal(false)} fullScreen={isMobile} maxWidth="md" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 2, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
           <Stack direction="row" alignItems="center" spacing={1.25}>
             <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: '#DCFCE7', color: '#10B981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -848,7 +852,7 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
                 {showAddSupplier ? (
                   <Paper elevation={0} sx={{ bgcolor: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 2, p: 1.25 }}>
                     <TextField fullWidth size="small" placeholder="Tên nhà cung cấp..." value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} sx={{ mb: 1, bgcolor: '#FFF' }} />
-                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 1 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mb: 1 }}>
                       <TextField fullWidth size="small" placeholder="Số điện thoại" value={newSupplierPhone} onChange={(e) => setNewSupplierPhone(e.target.value)} sx={{ bgcolor: '#FFF' }} />
                       <TextField fullWidth size="small" type="email" placeholder="Email" value={newSupplierEmail} onChange={(e) => setNewSupplierEmail(e.target.value)} sx={{ bgcolor: '#FFF' }} />
                     </Box>
@@ -897,7 +901,7 @@ export default function InventoryTab({ Icons, initialImportTarget, onClearImport
       {/* ========================================================= */}
       {/* MODAL: XUẤT HÀNG KHỎI KHO (HỖ TRỢ NHIỀU SẢN PHẨM)        */}
       {/* ========================================================= */}
-      <Dialog open={showExportModal} onClose={() => setShowExportModal(false)} maxWidth="md" fullWidth>
+      <Dialog open={showExportModal} onClose={() => setShowExportModal(false)} fullScreen={isMobile} maxWidth="md" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 2, bgcolor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
           <Stack direction="row" alignItems="center" spacing={1.25}>
             <Box sx={{ width: 36, height: 36, borderRadius: 2, bgcolor: '#FEE2E2', color: '#B91C1C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

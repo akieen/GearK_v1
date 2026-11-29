@@ -51,9 +51,9 @@ export const TrustFeatures = () => {
             backgroundColor: '#FFFFFF',
           }}
         >
-          <Grid container spacing={3}>
+          <Grid container spacing={{ xs: 2, md: 3 }}>
             {features.map((feat, idx) => (
-              <Grid item xs={12} sm={6} md={3} key={idx}>
+              <Grid size={{ xs: 12, sm: 6, md: 3 }} key={idx}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75 }}>
                   <Box
                     sx={{
@@ -191,16 +191,16 @@ export const FlashSaleSection = ({ products = [], onNavigate }) => {
             </Box>
           </Box>
 
-          {/* Flash Sale Product Grid (CSS Grid: 4 columns on desktop, 2 on tablet, 1 on mobile) */}
+          {/* Flash Sale Product Grid (CSS Grid: 4 columns on desktop, 2 on mobile/tablet) */}
           <Box
             sx={{
               display: 'grid',
               gridTemplateColumns: {
-                xs: 'repeat(1, 1fr)',
-                sm: 'repeat(2, 1fr)',
-                md: 'repeat(4, 1fr)',
+                xs: 'repeat(2, minmax(0, 1fr))',
+                sm: 'repeat(2, minmax(0, 1fr))',
+                md: 'repeat(4, minmax(0, 1fr))',
               },
-              gap: 2.5,
+              gap: { xs: 1.25, sm: 2.5 },
             }}
           >
             {displayProducts.map((prod) => (

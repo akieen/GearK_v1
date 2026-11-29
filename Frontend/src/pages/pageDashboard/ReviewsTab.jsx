@@ -167,14 +167,14 @@ export default function ReviewsTab({ isAdmin = true, formatPrice }) {
       </Box>
 
       {/* Filter toolbar */}
-      <Paper elevation={0} sx={{ p: 1.75, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={1.25} flexWrap="wrap">
+      <Paper elevation={0} sx={{ p: 1.75, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
           <Typography sx={{ fontWeight: 700, fontSize: 13 }}>Lọc theo số sao:</Typography>
           <Select
             size="small"
             value={ratingFilter}
             onChange={(e) => { setRatingFilter(e.target.value); setPage(0); }}
-            sx={{ fontSize: 13, fontWeight: 600, minWidth: 150, bgcolor: '#F8FAFC' }}
+            sx={{ fontSize: 13, fontWeight: 600, width: { xs: '100%', sm: 160 }, bgcolor: '#F8FAFC' }}
           >
             <MenuItem value="all">Tất cả số sao</MenuItem>
             <MenuItem value="5">⭐⭐⭐⭐⭐ 5 sao</MenuItem>
@@ -190,13 +190,13 @@ export default function ReviewsTab({ isAdmin = true, formatPrice }) {
           placeholder="Tìm tên khách, sản phẩm, nội dung..."
           value={searchTerm}
           onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
-          sx={{ minWidth: 280, '& .MuiInputBase-input': { fontSize: 13, py: 0.85 } }}
+          sx={{ width: { xs: '100%', sm: 280 }, '& .MuiInputBase-input': { fontSize: 13, py: 0.85 } }}
         />
       </Paper>
 
       {/* Bảng danh sách đánh giá */}
-      <TableContainer component={Paper} elevation={0} sx={{ borderRadius: 3, border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-        <Table size="small">
+      <TableContainer component={Paper} elevation={0} sx={{ width: '100%', overflowX: 'auto', borderRadius: 3, border: '1px solid #E2E8F0' }}>
+        <Table size="small" sx={{ minWidth: 720 }}>
           <TableHead>
             <TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 700, fontSize: 12.5 }}>Sản phẩm</TableCell>
