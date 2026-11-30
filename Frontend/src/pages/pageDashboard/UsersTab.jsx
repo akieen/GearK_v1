@@ -351,29 +351,31 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
       {/* Users Table */}
       <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #EEF2F6', overflow: 'hidden', mb: 4 }}>
         <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 1000, tableLayout: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 1100, tableLayout: 'auto' }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '22%' }}>Khách hàng / Người dùng</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '13%' }}>Số điện thoại</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '11%' }}>Vai trò</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '15%' }}>Mua hàng & Chi tiêu</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '12%' }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '12%' }}>Ngày đăng ký</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 700, fontSize: 13, width: '15%', minWidth: 240 }}>Thao tác</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '20%' }}>Khách hàng / Người dùng</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '11%' }}>Số điện thoại</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '10%' }}>Vai trò</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '15%' }}>Phạm vi quyền hạn</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '13%' }}>Mua hàng & Chi tiêu</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '9%' }}>Trạng thái</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '10%' }}>Ngày tạo</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 700, fontSize: 13, width: '12%', minWidth: 230 }}>Thao tác</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={7} align="center" sx={{ py: 5, color: 'text.secondary' }}>Đang tải danh sách người dùng...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>Đang tải danh sách người dùng...</TableCell></TableRow>
               ) : users.length === 0 ? (
-                <TableRow><TableCell colSpan={7} align="center" sx={{ py: 5, color: 'text.secondary' }}>Không tìm thấy người dùng nào phù hợp</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>Không tìm thấy người dùng nào phù hợp</TableCell></TableRow>
               ) : (
                 users.map((u) => {
                   const roleBadge = getRoleBadge(u.role);
                   const statusBadge = getStatusBadge(u.status);
                   const isCurrentUser = u.user_id === user?.user_id;
                   const isBlocked = u.status === 'blocked';
+                  const permissionText = u.role === 'admin' ? 'Toàn quyền quản trị & nhân sự' : u.role === 'staff' ? 'Xử lý đơn, kho hàng, sản phẩm' : 'Mua hàng & Đánh giá';
 
                   return (
                     <TableRow key={u.user_id} hover sx={{ bgcolor: isBlocked ? '#FFF5F5' : 'inherit' }}>
@@ -410,6 +412,13 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
                       {/* Role */}
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip label={roleBadge.label} size="small" sx={{ bgcolor: roleBadge.bg, color: roleBadge.color, fontWeight: 700, fontSize: 11.5 }} />
+                      </TableCell>
+
+                      {/* Permission text (Phạm vi phân quyền) */}
+                      <TableCell>
+                        <Typography sx={{ fontSize: 12, color: '#475569', fontWeight: 500, lineHeight: 1.4 }}>
+                          {permissionText}
+                        </Typography>
                       </TableCell>
 
                       {/* Orders & Spending */}
@@ -538,6 +547,45 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
           }}
           rowsPerPageOptions={[5, 10, 20, 50]}
         />
+      </Paper>
+
+      {/* Bảng Ma trận Phân quyền Vai trò Hệ thống */}
+      <Paper elevation={0} sx={{ p: 3, borderRadius: 4, border: '1px solid #EEF2F6', mb: 4, bgcolor: '#FFFFFF' }}>
+        <Typography sx={{ fontSize: 16, fontWeight: 800, mb: 0.5, color: '#1E293B' }}>
+          Bảng Phân Quyền Vai Trò Hệ Thống (Permissions Matrix)
+        </Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
+          Quy định rõ ràng quyền hạn của từng cấp tài khoản nhằm bảo đảm tính toàn vẹn và bảo mật dữ liệu của GearK
+        </Typography>
+        <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
+          <Table size="small" sx={{ minWidth: 680 }}>
+            <TableHead>
+              <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Hành động / Phân hệ chức năng</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#DC2626 !important' }}>👑 Admin (Quản trị viên)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#4F46E5 !important' }}>👔 Staff (Nhân viên)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#059669 !important' }}>🛒 Customer (Khách hàng)</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {[
+                ['Xem Dashboard thống kê & KPI doanh thu', '✔ Toàn quyền xem', '✔ Được xem', '✖ Không có quyền'],
+                ['Quản lý Đơn hàng & Cập nhật giao hàng', '✔ Toàn quyền', '✔ Được xem & cập nhật trạng thái', 'Chỉ xem đơn của mình'],
+                ['Thêm mới & Chỉnh sửa sản phẩm, Tồn kho', '✔ Toàn quyền', '✔ Được thêm & sửa', '✖ Không có quyền'],
+                ['Xóa sản phẩm, xóa biến thể, xóa voucher', '✔ Có quyền xóa', '✖ BỊ CHẶN (Không được xóa)', '✖ Không có quyền'],
+                ['Quản lý Nhân sự, Thêm Staff, Phân quyền', '✔ Độc quyền Admin', '✖ BỊ CHẶN (Ẩn menu)', '✖ Không có quyền'],
+                ['Khóa / Mở khóa tài khoản khách hàng & nhân viên', '✔ Độc quyền Admin', '✖ BỊ CHẶN (Không có quyền)', '✖ Không có quyền'],
+              ].map(([act, adm, stf, cus], i) => (
+                <TableRow key={i} hover>
+                  <TableCell sx={{ fontWeight: 600, fontSize: 13 }}>{act}</TableCell>
+                  <TableCell sx={{ color: '#059669', fontSize: 12.5, fontWeight: 700 }}>{adm}</TableCell>
+                  <TableCell sx={{ color: stf.startsWith('✖') ? '#DC2626' : '#059669', fontWeight: stf.startsWith('✖') ? 700 : 600, fontSize: 12.5 }}>{stf}</TableCell>
+                  <TableCell sx={{ color: cus.startsWith('✖') ? '#DC2626' : 'text.secondary', fontSize: 12.5 }}>{cus}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       </Paper>
 
       {/* Drawer: Xem Chi Tiết Khách Hàng */}
