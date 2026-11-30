@@ -54,15 +54,11 @@ export const Footer = () => {
             <Stack spacing={1.25}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, fontSize: '0.84375rem' }}>
                 <LocationOnIcon sx={{ color: 'primary.main', fontSize: 18, mt: 0.2 }} />
-                <span>Showroom HCM: 78-80 Hoàng Hoa Thám, P.12, Q. Tân Bình, TP.HCM</span>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, fontSize: '0.84375rem' }}>
-                <LocationOnIcon sx={{ color: 'primary.main', fontSize: 18, mt: 0.2 }} />
-                <span>Showroom HN: 162 Thái Hà, P. Trung Liệt, Q. Đống Đa, Hà Nội</span>
+                <span>Showroom HCM: 180 Cao Lỗ, Phường 4, Quận 8, TP.HCM</span>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, fontSize: '0.84375rem' }}>
                 <PhoneIcon sx={{ color: 'primary.main', fontSize: 18 }} />
-                <span>Tổng đài miễn phí: <strong style={{ color: '#FFFFFF' }}>1800 6975</strong> (8:00 - 21:00)</span>
+                <span>Tổng đài miễn phí: <strong style={{ color: '#FFFFFF' }}>0987654321</strong> (8:00 - 21:00)</span>
               </Box>
             </Stack>
           </Grid>

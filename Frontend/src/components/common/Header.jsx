@@ -222,10 +222,10 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Typography variant="caption" sx={{ color: '#9CA3AF', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                Hotline: <strong style={{ color: '#FFFFFF' }}>1800 6975</strong> <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>(8:00 - 21:00)</Box>
+                Hotline: <strong style={{ color: '#FFFFFF' }}>0987654321</strong> <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>(8:00 - 21:00)</Box>
               </Typography>
               <Typography variant="caption" sx={{ color: '#9CA3AF', display: { xs: 'none', md: 'inline' } }}>
-                Showroom: Hà Nội & TP. Hồ Chí Minh
+                Showroom:TP. Hồ Chí Minh
               </Typography>
             </Box>
 
