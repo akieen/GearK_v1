@@ -20,8 +20,10 @@ router.put('/profile', verifyToken, authController.updateProfile);
 
 // Admin user & staff management (Admin only)
 router.get('/users', verifyToken, requireRoles('admin'), authController.getAllUsers);
+router.get('/users/:id/detail', verifyToken, requireRoles('admin'), authController.getUserDetail);
 router.post('/staff', verifyToken, requireRoles('admin'), authController.createStaff);
 router.put('/users/:id/role', verifyToken, requireRoles('admin'), authController.updateUserRole);
+router.put('/users/:id/status', verifyToken, requireRoles('admin'), authController.updateUserStatus);
 router.delete('/users/:id', verifyToken, requireRoles('admin'), authController.deleteUser);
 
 module.exports = router;

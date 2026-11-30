@@ -68,10 +68,13 @@ export const authApi = {
     if (params.page) searchParams.append('page', params.page);
     if (params.limit) searchParams.append('limit', params.limit);
     if (params.role) searchParams.append('role', params.role);
+    if (params.status) searchParams.append('status', params.status);
     if (params.search) searchParams.append('search', params.search);
     const qs = searchParams.toString();
     return request(`/auth/users${qs ? `?${qs}` : ''}`);
   },
+
+  getUserDetail: (id) => request(`/auth/users/${id}/detail`),
 
   createStaff: (data) =>
     request('/auth/staff', {
@@ -83,6 +86,12 @@ export const authApi = {
     request(`/auth/users/${id}/role`, {
       method: 'PUT',
       body: JSON.stringify({ role }),
+    }),
+
+  updateUserStatus: (id, status) =>
+    request(`/auth/users/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
     }),
 
   deleteUser: (id) =>

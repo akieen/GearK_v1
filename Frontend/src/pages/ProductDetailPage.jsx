@@ -260,9 +260,26 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
               </Typography>
 
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <Rating value={parseFloat(product.avg_rating || 5.0)} precision={0.5} readOnly size="small" />
-                <Typography variant="body2" sx={{ fontWeight: 800 }}>{parseFloat(product.avg_rating || 5.0).toFixed(1)}</Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>({reviews.length} đánh giá)</Typography>
+                {reviews.length > 0 || (product.review_count && product.review_count > 0) ? (
+                  <>
+                    <Rating
+                      value={parseFloat(product.avg_rating || (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) || 0)}
+                      precision={0.5}
+                      readOnly
+                      size="small"
+                    />
+                    <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                      {parseFloat(product.avg_rating || (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) || 0).toFixed(1)}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      ({reviews.length} đánh giá)
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+                    Chưa có đánh giá
+                  </Typography>
+                )}
               </Box>
 
               {/* Price */}

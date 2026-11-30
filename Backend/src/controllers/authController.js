@@ -496,11 +496,17 @@ async function getAllUsers(req, res, next) {
       whereConditions.role = role;
     }
 
+    const { status } = req.query;
+    if (status && ['active', 'blocked'].includes(status)) {
+      whereConditions.status = status;
+    }
+
     if (search && search.trim() !== '') {
       const kw = search.trim();
       whereConditions.OR = [
         { full_name: { contains: kw } },
         { email: { contains: kw } },
+        { phone: { contains: kw } },
       ];
     }
 
@@ -516,9 +522,26 @@ async function getAllUsers(req, res, next) {
             user_id: true,
             full_name: true,
             email: true,
+            phone: true,
             role: true,
+            status: true,
             created_at: true,
             updated_at: true,
+            _count: {
+              select: {
+                orders: true,
+                reviews: true,
+              },
+            },
+            orders: {
+              where: {
+                payment_status: 'paid',
+                order_status: { notIn: ['cancelled', 'refunded'] },
+              },
+              select: {
+                total_amount: true,
+              },
+            },
           },
         }),
         prisma.user.count(),
@@ -527,12 +550,32 @@ async function getAllUsers(req, res, next) {
         prisma.user.count({ where: { role: 'customer' } }),
       ]);
 
+    const formattedUsers = users.map((u) => {
+      const orderCount = u._count?.orders || 0;
+      const reviewCount = u._count?.reviews || 0;
+      const totalSpent = u.orders?.reduce((sum, ord) => sum + Number(ord.total_amount || 0), 0) || 0;
+
+      return {
+        user_id: u.user_id,
+        full_name: u.full_name,
+        email: u.email,
+        phone: u.phone,
+        role: u.role,
+        status: u.status,
+        created_at: u.created_at,
+        updated_at: u.updated_at,
+        order_count: orderCount,
+        review_count: reviewCount,
+        total_spent: totalSpent,
+      };
+    });
+
     const totalPages = Math.ceil(totalItems / limitNum) || 1;
 
     return successResponse(
       res,
       {
-        items: users,
+        items: formattedUsers,
         pagination: {
           page: pageNum,
           limit: limitNum,
@@ -670,6 +713,146 @@ async function updateUserRole(req, res, next) {
       res,
       { user_id: targetId, role },
       `Cập nhật vai trò thành công cho "${existing.full_name}" sang ${role}`
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+// [PUT] /api/auth/users/:id/status (Admin only - Khóa/Mở khóa tài khoản)
+async function updateUserStatus(req, res, next) {
+  try {
+    const targetId = BigInt(req.params.id);
+    const currentUserId = BigInt(req.user.user_id);
+    const { status } = req.body;
+
+    if (!['active', 'blocked'].includes(status)) {
+      return errorResponse(res, 'Trạng thái không hợp lệ (active, blocked)', 400);
+    }
+
+    if (currentUserId === targetId && status === 'blocked') {
+      return errorResponse(res, 'Bạn không thể tự khóa tài khoản của chính mình', 400);
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { user_id: targetId },
+    });
+    if (!existing) {
+      return errorResponse(res, 'Người dùng không tồn tại', 404);
+    }
+
+    if (existing.role === 'admin' && status === 'blocked') {
+      const activeAdminCount = await prisma.user.count({ where: { role: 'admin', status: 'active' } });
+      if (activeAdminCount <= 1) {
+        return errorResponse(res, 'Không thể khóa Admin duy nhất đang hoạt động của hệ thống', 400);
+      }
+    }
+
+    const updated = await prisma.user.update({
+      where: { user_id: targetId },
+      data: { status },
+      select: {
+        user_id: true,
+        full_name: true,
+        email: true,
+        status: true,
+      },
+    });
+
+    return successResponse(
+      res,
+      updated,
+      status === 'blocked'
+        ? `Đã khóa tài khoản "${existing.full_name}" thành công`
+        : `Đã mở khóa tài khoản "${existing.full_name}" thành công`
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+// [GET] /api/auth/users/:id/detail (Admin only - Xem chi tiết khách hàng và lịch sử đơn hàng)
+async function getUserDetail(req, res, next) {
+  try {
+    const targetId = BigInt(req.params.id);
+
+    const user = await prisma.user.findUnique({
+      where: { user_id: targetId },
+      select: {
+        user_id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        role: true,
+        status: true,
+        created_at: true,
+        updated_at: true,
+        addresses: {
+          orderBy: { created_at: 'desc' },
+        },
+        orders: {
+          orderBy: { created_at: 'desc' },
+          select: {
+            order_id: true,
+            order_code: true,
+            total_amount: true,
+            order_status: true,
+            payment_status: true,
+            created_at: true,
+            items: {
+              select: {
+                product_name: true,
+                variant_name: true,
+                quantity: true,
+                unit_price: true,
+                line_total: true,
+              },
+            },
+          },
+        },
+        reviews: {
+          orderBy: { created_at: 'desc' },
+          select: {
+            review_id: true,
+            rating: true,
+            content: true,
+            created_at: true,
+            product: {
+              select: {
+                product_id: true,
+                product_name: true,
+                thumbnail_url: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return errorResponse(res, 'Không tìm thấy người dùng', 404);
+    }
+
+    // Tính toán thống kê
+    const totalOrders = user.orders.length;
+    const completedOrders = user.orders.filter((o) => o.order_status === 'completed').length;
+    const cancelledOrders = user.orders.filter((o) => o.order_status === 'cancelled').length;
+    const totalSpent = user.orders
+      .filter((o) => o.payment_status === 'paid' && !['cancelled', 'refunded'].includes(o.order_status))
+      .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+    return successResponse(
+      res,
+      {
+        ...user,
+        stats: {
+          total_orders: totalOrders,
+          completed_orders: completedOrders,
+          cancelled_orders: cancelledOrders,
+          total_spent: totalSpent,
+        },
+      },
+      'Chi tiết người dùng'
     );
   } catch (error) {
     next(error);
@@ -895,8 +1078,10 @@ module.exports = {
   getProfile,
   updateProfile,
   getAllUsers,
+  getUserDetail,
   createStaff,
   updateUserRole,
+  updateUserStatus,
   deleteUser,
   forgotPassword,
   verifyResetOtp,

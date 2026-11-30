@@ -207,19 +207,25 @@ export const ProductCard = ({ product, onNavigate }) => {
               minHeight: 20,
             }}
           >
-            <Rating
-              value={parseFloat(product.avg_rating || 5.0)}
-              precision={0.5}
-              readOnly
-              size="small"
-              sx={{ fontSize: '0.875rem' }}
-            />
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              {parseFloat(product.avg_rating || 5.0).toFixed(1)}
-            </Typography>
-            {product.review_count > 0 && (
-              <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-                ({product.review_count})
+            {product.review_count > 0 ? (
+              <>
+                <Rating
+                  value={parseFloat(product.avg_rating || 0)}
+                  precision={0.5}
+                  readOnly
+                  size="small"
+                  sx={{ fontSize: '0.875rem' }}
+                />
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                  {parseFloat(product.avg_rating || 0).toFixed(1)}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+                  ({product.review_count})
+                </Typography>
+              </>
+            ) : (
+              <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic', fontSize: '0.8rem' }}>
+                Chưa có đánh giá
               </Typography>
             )}
           </Box>
