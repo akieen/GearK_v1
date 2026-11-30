@@ -351,16 +351,16 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
       {/* Users Table */}
       <Paper elevation={0} sx={{ borderRadius: 4, border: '1px solid #EEF2F6', overflow: 'hidden', mb: 4 }}>
         <TableContainer sx={{ width: '100%', overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 840 }}>
+          <Table size="small" sx={{ minWidth: 1000, tableLayout: 'auto' }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Khách hàng / Người dùng</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Số điện thoại</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Vai trò</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Mua hàng & Chi tiêu</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Ngày đăng ký</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, fontSize: 13, minWidth: 220 }}>Thao tác</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '22%' }}>Khách hàng / Người dùng</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '13%' }}>Số điện thoại</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '11%' }}>Vai trò</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '15%' }}>Mua hàng & Chi tiêu</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '12%' }}>Trạng thái</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, width: '12%' }}>Ngày đăng ký</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 700, fontSize: 13, width: '15%', minWidth: 240 }}>Thao tác</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -444,8 +444,8 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
                       </TableCell>
 
                       {/* Action buttons (Xem chi tiết, Phân quyền, Khóa/Mở khóa - KHÔNG CÓ NÚT XÓA) */}
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Stack direction="row" justifyContent="flex-end" alignItems="center" spacing={0.75}>
+                      <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
+                        <Stack direction="row" justifyContent="center" alignItems="center" spacing={0.75}>
                           {/* Xem chi tiết */}
                           <Tooltip title="Xem chi tiết khách hàng & lịch sử mua">
                             <Button
