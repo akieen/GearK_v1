@@ -592,3 +592,12 @@ model UserProfile {
 
   @@map("user_profiles")
 }
+
+model SystemSetting {
+  setting_key   String   @id @db.VarChar(100)
+  setting_value String?  @db.Text
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamp(0)
+
+  @@map("system_settings")
+}
+

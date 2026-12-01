@@ -10,6 +10,7 @@ import { CartDrawer } from './components/common/CartDrawer';
 import { AuthModal } from './components/auth/AuthModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { CompareFloatingBar } from './components/compare/CompareFloatingBar';
+import { GearAdvisorChatbot } from './components/chat/GearAdvisorChatbot';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
 // Eagerly load HomePage for instant First Contentful Paint; lazy-load secondary & heavy Admin bundles
@@ -334,6 +335,9 @@ function AppContent() {
 
       {/* Floating Gear Comparison Bar */}
       <CompareFloatingBar currentRoute={currentRoute} onNavigate={navigate} />
+
+      {/* AI Gear Advisor Chatbot (chỉ hiển thị khi Admin bật) */}
+      <GearAdvisorChatbot currentRoute={currentRoute} onNavigate={navigate} />
 
       {/* Global Modals & Drawers */}
       <CartDrawer onNavigate={navigate} />
