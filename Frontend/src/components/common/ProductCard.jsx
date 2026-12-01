@@ -9,8 +9,8 @@ import Rating from '@mui/material/Rating';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
-import Tooltip from '@mui/material/Tooltip';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlineOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
 
 import { useCart } from '../../context/CartContext';
 import { useCompare } from '../../context/CompareContext';
@@ -104,31 +104,6 @@ export const ProductCard = ({ product, onNavigate }) => {
             transition: 'transform 0.35s ease',
           }}
         />
-
-        {/* Compare Button */}
-        <Tooltip title={isCompared ? 'Bỏ khỏi so sánh' : 'So sánh thông số'}>
-          <IconButton
-            onClick={handleCompareClick}
-            size="small"
-            aria-label="So sánh thông số"
-            sx={{
-              position: 'absolute',
-              top: 8,
-              left: 8,
-              backgroundColor: isCompared ? '#E30019' : 'rgba(255, 255, 255, 0.9)',
-              backdropFilter: 'blur(4px)',
-              color: isCompared ? '#FFFFFF' : '#64748B',
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
-              '&:hover': {
-                backgroundColor: isCompared ? '#B91C1C' : '#FFFFFF',
-                color: isCompared ? '#FFFFFF' : '#E30019',
-                transform: 'scale(1.1)',
-              },
-            }}
-          >
-            <CompareArrowsIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
 
         {/* Wishlist Button */}
         <IconButton
@@ -279,6 +254,31 @@ export const ProductCard = ({ product, onNavigate }) => {
           >
             Thêm vào giỏ
           </AppButton>
+
+          {/* Compare Toggle */}
+          <Box
+            component="button"
+            type="button"
+            onClick={handleCompareClick}
+            sx={{
+              mt: 1,
+              p: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.5,
+              border: 'none',
+              bgcolor: 'transparent',
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              fontSize: { xs: '0.74rem', sm: '0.8rem' },
+              fontWeight: 500,
+              color: isCompared ? '#388E3C' : '#2F6BFF',
+              '&:hover': { textDecoration: 'underline' },
+            }}
+          >
+            {isCompared ? <CheckCircleOutlineIcon sx={{ fontSize: 16 }} /> : <AddCircleOutlineIcon sx={{ fontSize: 16 }} />}
+            {isCompared ? 'Đã thêm vào so sánh' : 'Thêm vào so sánh'}
+          </Box>
         </Box>
       </CardContent>
     </Card>
