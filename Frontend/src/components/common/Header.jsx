@@ -163,8 +163,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
 
   const activeCategoryBrands = activeCategory
     ? (Array.isArray(activeCategory.brands) && activeCategory.brands.length > 0
-        ? activeCategory.brands
-        : categoryBrandsMap[activeCategory.category_id] || [])
+      ? activeCategory.brands
+      : categoryBrandsMap[activeCategory.category_id] || [])
     : [];
 
   const handleCategoryClick = (slug) => {
@@ -323,7 +323,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
       {/* Main Navigation Bar */}
       <Box sx={{ py: { xs: 1.25, md: 1.5 }, backgroundColor: '#FFFFFF', borderBottom: '1px solid #E5E7EB' }}>
         <Container maxWidth="lg">
-          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: { xs: 'wrap', md: 'nowrap' }, gap: { xs: 1, md: 3 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: { xs: 'wrap', md: 'nowrap' }, gap: { xs: 0.75, md: 3 } }}>
             {/* Mobile Hamburger Button (< md) */}
             <IconButton
               onClick={() => setMobileDrawerOpen(true)}
@@ -333,10 +333,10 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 color: 'text.primary',
                 border: '1px solid #E5E7EB',
                 borderRadius: 2,
-                p: 0.85,
+                p: 0.7,
               }}
             >
-              <MenuIcon sx={{ fontSize: 22 }} />
+              <MenuIcon sx={{ fontSize: 20 }} />
             </IconButton>
 
             {/* Logo */}
@@ -345,7 +345,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 1.25,
+                gap: 1,
                 cursor: 'pointer',
                 userSelect: 'none',
                 textDecoration: 'none',
@@ -356,9 +356,9 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                   backgroundColor: 'primary.main',
                   color: '#FFFFFF',
                   fontWeight: 900,
-                  fontSize: '1.25rem',
-                  px: 1.5,
-                  py: 0.5,
+                  fontSize: { xs: '1.05rem', sm: '1.25rem' },
+                  px: { xs: 1.15, sm: 1.5 },
+                  py: 0.45,
                   borderRadius: 2,
                   letterSpacing: '0.04em',
                   boxShadow: '0 4px 12px rgba(227, 0, 25, 0.3)',
@@ -377,7 +377,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Category Mega Menu Trigger Button */}
-            <Box ref={categoryMenuRef} sx={{ position: 'relative' }}>
+            <Box ref={categoryMenuRef} sx={{ position: 'relative', display: { xs: 'none', md: 'block' } }}>
               <Button
                 variant={isCategoryMenuOpen ? 'contained' : 'outlined'}
                 color="primary"
@@ -738,7 +738,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Header Right Actions */}
-            <Stack direction="row" spacing={{ xs: 0.5, sm: 1.25 }} sx={{ alignItems: 'center', ml: { xs: 'auto', md: 0 } }}>
+            <Stack direction="row" spacing={{ xs: 0.25, sm: 1.25 }} sx={{ alignItems: 'center', ml: { xs: 'auto', md: 0 }, flexShrink: 0 }}>
               {/* Compare Gear */}
               <IconButton
                 onClick={() => onNavigate('compare')}
@@ -746,12 +746,12 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 sx={{
                   color: currentRoute === 'compare' ? 'primary.main' : 'text.primary',
                   borderRadius: 2,
-                  p: 1,
+                  p: { xs: 0.65, sm: 1 },
                   '&:hover': { color: 'primary.main', backgroundColor: 'rgba(227, 0, 25, 0.05)' },
                 }}
               >
                 <Badge badgeContent={compareCount} color="error" max={4}>
-                  <CompareArrowsIcon sx={{ fontSize: 22 }} />
+                  <CompareArrowsIcon sx={{ fontSize: { xs: 20, sm: 22 } }} />
                 </Badge>
               </IconButton>
 
@@ -762,12 +762,12 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 sx={{
                   color: 'text.primary',
                   borderRadius: 2,
-                  p: 1,
+                  p: { xs: 0.65, sm: 1 },
                   '&:hover': { color: 'primary.main', backgroundColor: 'rgba(227, 0, 25, 0.05)' },
                 }}
               >
                 <Badge badgeContent={wishlistCount} color="error" max={99}>
-                  <FavoriteIcon sx={{ fontSize: 22 }} />
+                  <FavoriteIcon sx={{ fontSize: { xs: 20, sm: 22 } }} />
                 </Badge>
               </IconButton>
 
@@ -778,13 +778,13 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 sx={{
                   color: 'primary.main',
                   borderRadius: 2,
-                  p: 1,
+                  p: { xs: 0.65, sm: 1 },
                   backgroundColor: 'rgba(227, 0, 25, 0.04)',
                   '&:hover': { backgroundColor: 'rgba(227, 0, 25, 0.1)' },
                 }}
               >
                 <Badge badgeContent={cartCount} color="error" max={99}>
-                  <ShoppingCartIcon sx={{ fontSize: 22 }} />
+                  <ShoppingCartIcon sx={{ fontSize: { xs: 20, sm: 22 } }} />
                 </Badge>
               </IconButton>
 
@@ -793,20 +793,23 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 <>
                   <Button
                     onClick={(e) => setUserMenuAnchor(e.currentTarget)}
-                    startIcon={<PersonIcon />}
+                    startIcon={<PersonIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
                     endIcon={<KeyboardArrowDownIcon sx={{ fontSize: 16 }} />}
                     sx={{
                       borderRadius: 2,
                       fontWeight: 700,
+                      fontSize: { xs: '0.78rem', sm: '0.875rem' },
                       backgroundColor: '#FEE2E2',
                       color: 'primary.main',
-                      px: { xs: 1.1, sm: 1.75 },
-                      py: 0.8,
+                      px: { xs: 0.85, sm: 1.75 },
+                      py: 0.65,
                       minWidth: 'auto',
+                      '& .MuiButton-startIcon': { mr: { xs: 0.4, sm: 1 } },
+                      '& .MuiButton-endIcon': { ml: { xs: 0.15, sm: 0.5 } },
                       '&:hover': { backgroundColor: '#FECACA' },
                     }}
                   >
-                    <Box component="span" sx={{ maxWidth: { xs: 72, sm: 100 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <Box component="span" sx={{ maxWidth: { xs: 56, sm: 100 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {user.full_name?.split(' ').pop() || 'Tài khoản'}
                     </Box>
                   </Button>
@@ -900,14 +903,16 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                   variant="contained"
                   color="primary"
                   onClick={() => openAuthModal('login')}
-                  startIcon={<PersonIcon />}
+                  startIcon={<PersonIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
                   sx={{
                     borderRadius: 2,
                     fontWeight: 800,
-                    px: { xs: 1.25, sm: 2 },
-                    py: 0.8,
+                    px: { xs: 0.9, sm: 2 },
+                    py: 0.65,
+                    minWidth: 'auto',
                     fontSize: { xs: '0.78rem', sm: '0.875rem' },
                     whiteSpace: 'nowrap',
+                    '& .MuiButton-startIcon': { mr: { xs: 0.4, sm: 1 } },
                   }}
                 >
                   Đăng nhập
@@ -921,7 +926,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
       {/* Secondary Category SubNav (Desktop only: md+) */}
       <Box sx={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E7EB', py: 0.75, display: { xs: 'none', md: 'block' } }}>
         <Container maxWidth="lg">
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, overflowX: 'auto' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, overflowX: 'auto' }}>
             <Button
               size="small"
               onClick={() => onNavigate('home')}
@@ -930,6 +935,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 color: currentRoute === 'home' ? 'primary.main' : 'text.primary',
                 minWidth: 'auto',
                 p: '4px 8px',
+                whiteSpace: 'nowrap',
               }}
             >
               Trang chủ
@@ -945,6 +951,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                   color: 'text.secondary',
                   minWidth: 'auto',
                   p: '4px 8px',
+                  whiteSpace: 'nowrap',
                   '&:hover': { color: 'primary.main' },
                 }}
               >
@@ -1011,13 +1018,15 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
         anchor="left"
         open={mobileDrawerOpen}
         onClose={() => setMobileDrawerOpen(false)}
-        PaperProps={{
-          sx: {
-            width: '85vw',
-            maxWidth: 320,
-            display: 'flex',
-            flexDirection: 'column',
-            bgcolor: '#FFFFFF',
+        slotProps={{
+          paper: {
+            sx: {
+              width: '85vw',
+              maxWidth: 320,
+              display: 'flex',
+              flexDirection: 'column',
+              bgcolor: '#FFFFFF',
+            },
           },
         }}
       >

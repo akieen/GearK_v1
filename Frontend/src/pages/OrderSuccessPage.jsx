@@ -61,10 +61,10 @@ export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
   const headerBadgeLabel = isCompleted
     ? 'ĐƠN HÀNG ĐÃ HOÀN THÀNH'
     : isCancelled
-    ? 'ĐƠN HÀNG ĐÃ HỦY'
-    : isShipping
-    ? 'ĐƠN HÀNG ĐANG GIAO'
-    : 'CHI TIẾT ĐƠN HÀNG';
+      ? 'ĐƠN HÀNG ĐÃ HỦY'
+      : isShipping
+        ? 'ĐƠN HÀNG ĐANG GIAO'
+        : 'CHI TIẾT ĐƠN HÀNG';
 
   return (
     <Box sx={{ py: 6, pb: 10 }}>
@@ -122,16 +122,16 @@ export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
                 {isCompleted
                   ? `Đơn hàng #${code} đã hoàn thành`
                   : isCancelled
-                  ? `Đơn hàng #${code} đã bị hủy`
-                  : `Cảm ơn bạn đã mua sắm tại GearK!`}
+                    ? `Đơn hàng #${code} đã bị hủy`
+                    : `Cảm ơn bạn đã mua sắm tại GearK!`}
               </Typography>
 
               <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3.5, lineHeight: 1.6 }}>
                 {isCompleted
                   ? 'Đơn hàng đã được giao thành công tới quý khách. Chúc bạn có trải nghiệm tuyệt vời cùng Gaming Gear!'
                   : isCancelled
-                  ? 'Đơn hàng này đã bị hủy. Quý khách có thể lựa chọn các sản phẩm khác tại cửa hàng.'
-                  : 'Đơn hàng của bạn đã được tiếp nhận và nhân viên hỗ trợ GearK sẽ gọi điện xác nhận trong ít phút.'}
+                    ? 'Đơn hàng này đã bị hủy. Quý khách có thể lựa chọn các sản phẩm khác tại cửa hàng.'
+                    : 'Đơn hàng của bạn đã được tiếp nhận và nhân viên hỗ trợ GearK sẽ gọi điện xác nhận trong ít phút.'}
               </Typography>
 
               {/* Order Info Details Card */}

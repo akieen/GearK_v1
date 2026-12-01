@@ -613,13 +613,15 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
         onClose={() => setMobileSidebarOpen(false)}
         ModalProps={{ keepMounted: true }}
         sx={{ display: { xs: 'block', md: 'none' } }}
-        PaperProps={{
-          sx: {
-            width: 250,
-            p: '16px 12px',
-            display: 'flex',
-            flexDirection: 'column',
-            bgcolor: '#FFFFFF',
+        slotProps={{
+          paper: {
+            sx: {
+              width: 250,
+              p: '16px 12px',
+              display: 'flex',
+              flexDirection: 'column',
+              bgcolor: '#FFFFFF',
+            },
           },
         }}
       >

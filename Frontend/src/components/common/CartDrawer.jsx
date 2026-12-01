@@ -43,28 +43,32 @@ export const CartDrawer = ({ onNavigate }) => {
       onClose={() => setIsCartDrawerOpen(false)}
       restoreFocus={false}
       disableRestoreFocus
-      PaperProps={{
-        sx: {
-          width: { xs: '100%', sm: 420 },
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: '#FFFFFF',
+      slotProps={{
+        paper: {
+          sx: {
+            width: { xs: '100vw', sm: 420 },
+            maxWidth: '100vw',
+            display: 'flex',
+            flexDirection: 'column',
+            backgroundColor: '#FFFFFF',
+          },
         },
       }}
     >
       {/* Header */}
       <Box
         sx={{
-          p: 2.5,
+          p: { xs: 2, sm: 2.5 },
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 1,
           borderBottom: '1px solid #E5E7EB',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <ShoppingCartIcon sx={{ color: 'primary.main', fontSize: 24 }} />
-          <Typography variant="h6" sx={{ fontWeight: 800 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <ShoppingCartIcon sx={{ color: 'primary.main', fontSize: 22, flexShrink: 0 }} />
+          <Typography variant="h6" noWrap sx={{ fontWeight: 800 }}>
             Giỏ hàng của bạn ({cartCount})
           </Typography>
         </Box>
@@ -78,7 +82,7 @@ export const CartDrawer = ({ onNavigate }) => {
       </Box>
 
       {/* Body */}
-      <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', p: { xs: 2, sm: 2.5 } }}>
         {!cart.items || cart.items.length === 0 ? (
           <Box
             sx={{
@@ -147,9 +151,10 @@ export const CartDrawer = ({ onNavigate }) => {
                     sx={{
                       fontWeight: 700,
                       color: 'text.primary',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
                     }}
                     title={item.product_name}
                   >
@@ -243,7 +248,7 @@ export const CartDrawer = ({ onNavigate }) => {
       {cart.items && cart.items.length > 0 && (
         <Box
           sx={{
-            p: 2.5,
+            p: { xs: 2, sm: 2.5 },
             borderTop: '1px solid #E5E7EB',
             backgroundColor: '#FAFAFA',
           }}

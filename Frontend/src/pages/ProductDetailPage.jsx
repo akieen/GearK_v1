@@ -23,6 +23,7 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
+import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
@@ -245,6 +246,16 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
               >
                 {isWish ? <FavoriteIcon sx={{ color: 'primary.main' }} /> : <FavoriteBorderIcon />}
               </IconButton>
+              {gallery.length > 1 && [-1, 1].map((step) => (
+                <IconButton
+                  key={step}
+                  size="small"
+                  onClick={() => setSelectedImage(gallery[(Math.max(0, gallery.indexOf(selectedImage)) + step + gallery.length) % gallery.length])}
+                  sx={{ position: 'absolute', top: '50%', [step < 0 ? 'left' : 'right']: 8, transform: 'translateY(-50%)', bgcolor: '#FFF', boxShadow: 1, '&:hover': { bgcolor: '#FEE2E2' } }}
+                >
+                  {step < 0 ? <NavigateBeforeIcon /> : <NavigateNextIcon />}
+                </IconButton>
+              ))}
               <Box sx={{ width: '100%', aspectRatio: { xs: '1 / 1', sm: '4 / 3' }, maxHeight: 380, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Box component="img" src={selectedImage || product.thumbnail_url} alt={product.product_name} sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
               </Box>

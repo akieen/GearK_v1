@@ -143,7 +143,7 @@ export const CompareFloatingBar = ({ currentRoute, onNavigate }) => {
                       {item.product_name}
                     </Typography>
                     <Typography sx={{ fontSize: '0.72rem', fontWeight: 800, color: 'primary.main' }}>
-                      {formatPrice(item.min_sale_price || item.min_price)}
+                      {formatPrice(item.min_sale_price || item.sale_price || item.min_price || item.price)}
                     </Typography>
                   </Box>
                   <IconButton

@@ -1,9 +1,18 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useToast } from './ToastContext';
+import { productApi } from '../api/productApi';
 
 const CompareContext = createContext(null);
 const STORAGE_KEY = 'geark_compare_items';
 const MAX_COMPARE_ITEMS = 4;
+
+const extractPrices = (p) => {
+  const vPrices = (p?.variants || []).map((v) => Number(v.price)).filter((n) => n > 0);
+  const vSales = (p?.variants || []).map((v) => Number(v.sale_price || v.price)).filter((n) => n > 0);
+  const min_price = Number(p?.min_price || p?.price) || (vPrices.length ? Math.min(...vPrices) : 0);
+  const min_sale_price = Number(p?.min_sale_price || p?.sale_price) || (vSales.length ? Math.min(...vSales) : min_price);
+  return { min_price, min_sale_price };
+};
 
 export const CompareProvider = ({ children }) => {
   const toast = useToast();
@@ -27,6 +36,15 @@ export const CompareProvider = ({ children }) => {
       // ignore storage quota errors
     }
   }, [compareItems]);
+
+  useEffect(() => {
+    const missingIds = compareItems.filter((i) => !(Number(i.min_sale_price) || Number(i.min_price))).map((i) => i.product_id);
+    if (missingIds.length === 0) return;
+    productApi.compareProducts(compareItems.map((i) => i.product_id)).then((res) => {
+      if (res?.success && res.data?.items?.length) setCompareFromProducts(res.data.items);
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const isInCompare = useCallback(
     (productId) => {
@@ -61,8 +79,7 @@ export const CompareProvider = ({ children }) => {
         category_id: product.category_id || null,
         category_name: product.category_name || null,
         brand_name: product.brand_name || null,
-        min_price: product.min_price || 0,
-        min_sale_price: product.min_sale_price || product.min_price || 0,
+        ...extractPrices(product),
       };
 
       setCompareItems((prev) => [...prev, compact]);
@@ -91,8 +108,7 @@ export const CompareProvider = ({ children }) => {
       category_id: p.category_id || null,
       category_name: p.category_name || null,
       brand_name: p.brand_name || null,
-      min_price: p.min_price || 0,
-      min_sale_price: p.min_sale_price || p.min_price || 0,
+      ...extractPrices(p),
     }));
     setCompareItems(mapped);
   }, []);
