@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
+const { trackEvent } = require('../services/personalizationService');
 
 // Helper to get or create cart for user
 async function getOrCreateCartId(userId) {
@@ -109,7 +110,7 @@ async function addToCart(req, res, next) {
 
     const variant = await prisma.productVariant.findUnique({
       where: { variant_id: parsedVariantId },
-      select: { variant_id: true, stock: true },
+      select: { variant_id: true, product_id: true, stock: true, price: true, sale_price: true },
     });
 
     if (!variant) {
@@ -157,6 +158,14 @@ async function addToCart(req, res, next) {
         },
       });
     }
+
+    // Ghi nhận hành vi thêm giỏ hàng cho hệ thống cá nhân hóa (non-blocking)
+    trackEvent({
+      userId: req.user.user_id,
+      eventType: 'add_to_cart',
+      productId: variant.product_id,
+      priceSnapshot: variant.sale_price !== null ? Number(variant.sale_price) : Number(variant.price),
+    }).catch((err) => console.warn('[Personalization] Cart track error:', err.message));
 
     return getCart(req, res, next);
   } catch (error) {

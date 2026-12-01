@@ -27,10 +27,14 @@ import Inventory2Icon from '@mui/icons-material/Inventory2';
 import LogoutIcon from '@mui/icons-material/Logout';
 import LockResetIcon from '@mui/icons-material/LockReset';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
+import HistoryIcon from '@mui/icons-material/History';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { productApi } from '../../api/productApi';
+import { searchApi, trackingApi } from '../../api/personalizationApi';
+import { trackSearchClick } from '../../utils/tracker';
 import { categoryApi, brandApi } from '../../api/categoryApi';
 import { formatPrice } from '../../utils/formatters';
 
@@ -47,6 +51,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [recentKeywords, setRecentKeywords] = useState([]);
+  const [trendingKeywords, setTrendingKeywords] = useState([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   // Category Mega Menu State
@@ -175,28 +181,57 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
     onNavigate(url);
   };
 
+  // Fetch smart autocomplete suggestions (tiếng Việt không dấu + lịch sử tìm kiếm cá nhân)
+  const fetchSuggestions = async (q) => {
+    try {
+      const res = await searchApi.suggest(q, 5);
+      if (res.success && res.data) {
+        setSearchResults(res.data.products || []);
+        setRecentKeywords(res.data.recent_keywords || []);
+        setTrendingKeywords(res.data.trending_keywords || []);
+      }
+    } catch (err) {
+      // Fallback sang productApi nếu cần
+      if (q) {
+        try {
+          const fallback = await productApi.getProducts({ search: q, limit: 5 });
+          if (fallback.success && fallback.data) {
+            setSearchResults(fallback.data.items || []);
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
   // Live search debounce
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      setIsSearchOpen(false);
-      return;
-    }
+    if (!isSearchOpen && !searchQuery.trim()) return;
 
-    const timer = setTimeout(async () => {
-      try {
-        const res = await productApi.getProducts({ search: searchQuery.trim(), limit: 5 });
-        if (res.success && res.data) {
-          setSearchResults(res.data.items || []);
-          setIsSearchOpen(true);
-        }
-      } catch (err) {
-        console.error('Search error:', err);
-      }
-    }, 280);
+    const timer = setTimeout(() => {
+      fetchSuggestions(searchQuery.trim());
+    }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, isSearchOpen]);
+
+  const handleRemoveKeyword = async (e, kw) => {
+    e.stopPropagation();
+    setRecentKeywords((prev) => prev.filter((item) => item !== kw));
+    try {
+      await trackingApi.deleteKeyword(kw);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleKeywordSelect = (kw) => {
+    setSearchQuery(kw);
+    setIsSearchOpen(false);
+    onNavigate(`products?search=${encodeURIComponent(kw)}`);
+  };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -547,8 +582,12 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
               >
                 <InputBase
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Bạn cần tìm linh kiện, gear gì hôm nay? (Razer, K70, Asus ROG...)"
+                  onFocus={() => setIsSearchOpen(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setIsSearchOpen(true);
+                  }}
+                  placeholder="Tìm kiếm thông minh không dấu (vd: ban phim co, chuot logitec...)"
                   fullWidth
                   sx={{
                     fontSize: '0.875rem',
@@ -560,8 +599,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                 </IconButton>
               </Paper>
 
-              {/* Search Autocomplete Dropdown */}
-              {isSearchOpen && searchResults.length > 0 && (
+              {/* Smart Search Autocomplete Dropdown (Personalized History + Products) */}
+              {isSearchOpen && (searchResults.length > 0 || recentKeywords.length > 0 || trendingKeywords.length > 0) && (
                 <Paper
                   elevation={3}
                   sx={{
@@ -574,65 +613,122 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                     overflow: 'hidden',
                     border: '1px solid #E5E7EB',
                     backgroundColor: '#FFFFFF',
+                    maxHeight: 480,
+                    overflowY: 'auto',
                   }}
                 >
-                  <Box sx={{ p: 1, px: 2, backgroundColor: '#F8FAFC', borderBottom: '1px solid #F1F5F9' }}>
-                    <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
-                      Sản phẩm gợi ý ({searchResults.length})
-                    </Typography>
-                  </Box>
+                  {/* Lịch sử tìm kiếm cá nhân */}
+                  {recentKeywords.length > 0 && (
+                    <Box sx={{ p: 1.25, px: 2, borderBottom: '1px solid #F1F5F9' }}>
+                      <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.75 }}>
+                        <HistoryIcon sx={{ fontSize: 14 }} /> Tìm kiếm gần đây của bạn
+                      </Typography>
+                      <Stack direction="row" flexWrap="wrap" gap={0.75}>
+                        {recentKeywords.map((kw) => (
+                          <Chip
+                            key={kw}
+                            label={kw}
+                            size="small"
+                            onClick={() => handleKeywordSelect(kw)}
+                            onDelete={(e) => handleRemoveKeyword(e, kw)}
+                            sx={{ fontSize: '0.75rem', bgcolor: '#F8FAFC', '&:hover': { bgcolor: '#FEF2F2', color: 'primary.main' } }}
+                          />
+                        ))}
+                      </Stack>
+                    </Box>
+                  )}
 
-                  {searchResults.map((prod) => (
-                    <Box
-                      key={prod.product_id}
-                      onClick={() => {
-                        setIsSearchOpen(false);
-                        setSearchQuery('');
-                        onNavigate(`product/${prod.slug}`);
-                      }}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1.5,
-                        p: 1.5,
-                        px: 2,
-                        cursor: 'pointer',
-                        borderBottom: '1px solid #F8FAFC',
-                        '&:hover': { backgroundColor: '#F8FAFC' },
-                      }}
-                    >
-                      <Box
-                        component="img"
-                        src={prod.thumbnail_url}
-                        alt={prod.product_name}
-                        sx={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 1.5, border: '1px solid #E5E7EB', p: 0.5 }}
-                      />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {prod.product_name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main' }}>
-                          {formatPrice(prod.min_sale_price || prod.min_price)}
+                  {/* Từ khóa xu hướng */}
+                  {trendingKeywords.length > 0 && (
+                    <Box sx={{ p: 1.25, px: 2, borderBottom: '1px solid #F1F5F9' }}>
+                      <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.75 }}>
+                        <TrendingUpIcon sx={{ fontSize: 14, color: 'primary.main' }} /> Xu hướng tìm kiếm
+                      </Typography>
+                      <Stack direction="row" flexWrap="wrap" gap={0.75}>
+                        {trendingKeywords.map((kw) => (
+                          <Chip
+                            key={kw}
+                            label={kw}
+                            size="small"
+                            onClick={() => handleKeywordSelect(kw)}
+                            sx={{ fontSize: '0.75rem', bgcolor: '#FEF2F2', color: '#B91C1C', fontWeight: 600 }}
+                          />
+                        ))}
+                      </Stack>
+                    </Box>
+                  )}
+
+                  {searchResults.length > 0 && (
+                    <>
+                      <Box sx={{ p: 1, px: 2, backgroundColor: '#F8FAFC', borderBottom: '1px solid #F1F5F9' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase' }}>
+                          {searchQuery.trim() ? `Sản phẩm phù hợp (${searchResults.length})` : 'Gợi ý dành cho bạn'}
                         </Typography>
                       </Box>
-                    </Box>
-                  ))}
 
-                  <Box
-                    onClick={handleSearchSubmit}
-                    sx={{
-                      p: 1.5,
-                      textAlign: 'center',
-                      backgroundColor: '#FEF2F2',
-                      color: 'primary.main',
-                      fontWeight: 800,
-                      fontSize: '0.8125rem',
-                      cursor: 'pointer',
-                      '&:hover': { textDecoration: 'underline' },
-                    }}
-                  >
-                    Xem tất cả kết quả cho "{searchQuery}" →
-                  </Box>
+                      {searchResults.map((prod) => (
+                        <Box
+                          key={prod.product_id}
+                          onClick={() => {
+                            trackSearchClick(prod, searchQuery);
+                            setIsSearchOpen(false);
+                            setSearchQuery('');
+                            onNavigate(`product/${prod.slug}`);
+                          }}
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 1.5,
+                            p: 1.25,
+                            px: 2,
+                            cursor: 'pointer',
+                            borderBottom: '1px solid #F8FAFC',
+                            '&:hover': { backgroundColor: '#F8FAFC' },
+                          }}
+                        >
+                          <Box
+                            component="img"
+                            src={prod.thumbnail_url}
+                            alt={prod.product_name}
+                            sx={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 1.5, border: '1px solid #E5E7EB', p: 0.5 }}
+                          />
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {prod.product_name}
+                            </Typography>
+                            <Stack direction="row" alignItems="center" spacing={1}>
+                              <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main' }}>
+                                {formatPrice(prod.min_sale_price || prod.min_price)}
+                              </Typography>
+                              {prod.brand_name && (
+                                <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.7rem' }}>
+                                  • {prod.brand_name}
+                                </Typography>
+                              )}
+                            </Stack>
+                          </Box>
+                        </Box>
+                      ))}
+                    </>
+                  )}
+
+                  {searchQuery.trim() && (
+                    <Box
+                      onClick={handleSearchSubmit}
+                      sx={{
+                        p: 1.5,
+                        textAlign: 'center',
+                        backgroundColor: '#FEF2F2',
+                        color: 'primary.main',
+                        fontWeight: 800,
+                        fontSize: '0.8125rem',
+                        cursor: 'pointer',
+                        '&:hover': { textDecoration: 'underline' },
+                      }}
+                    >
+                      Xem tất cả kết quả cho "{searchQuery}" →
+                    </Box>
+                  )}
                 </Paper>
               )}
             </Box>

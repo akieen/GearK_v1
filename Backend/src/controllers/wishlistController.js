@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
+const { trackEvent } = require('../services/personalizationService');
 
 async function getOrCreateWishlistId(userId) {
   const existing = await prisma.wishlist.findUnique({
@@ -121,6 +122,25 @@ async function toggleWishlist(req, res, next) {
           variant_id: targetVariantId,
         },
       });
+
+      // Ghi nhận hành vi yêu thích cho hệ thống cá nhân hóa (non-blocking)
+      prisma.productVariant
+        .findUnique({
+          where: { variant_id: targetVariantId },
+          select: { product_id: true, price: true, sale_price: true },
+        })
+        .then((v) => {
+          if (v?.product_id) {
+            return trackEvent({
+              userId: req.user.user_id,
+              eventType: 'wishlist',
+              productId: v.product_id,
+              priceSnapshot: v.sale_price !== null ? Number(v.sale_price) : Number(v.price),
+            });
+          }
+        })
+        .catch((err) => console.warn('[Personalization] Wishlist track error:', err.message));
+
       return successResponse(res, { in_wishlist: true }, 'Đã thêm vào danh sách yêu thích');
     }
   } catch (error) {

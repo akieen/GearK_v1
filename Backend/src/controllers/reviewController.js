@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
+const { invalidateCatalogCache } = require('../services/productCatalogCache');
 
 // [GET] /api/reviews/product/:productId
 async function getProductReviews(req, res, next) {
@@ -207,6 +208,8 @@ async function createReview(req, res, next) {
       },
     });
 
+    invalidateCatalogCache();
+
     return successResponse(
       res,
       { review_id: newReview.review_id },
@@ -236,6 +239,8 @@ async function deleteReview(req, res, next) {
     await prisma.review.delete({
       where: { review_id: reviewId },
     });
+
+    invalidateCatalogCache();
 
     return successResponse(res, null, 'Xóa đánh giá thành công');
   } catch (error) {

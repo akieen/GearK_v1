@@ -1,6 +1,10 @@
 const prisma = require('../config/prisma');
 const { slugify, generateSku, successResponse, errorResponse } = require('../utils/helpers');
 const variantController = require('./variantController');
+const {
+  refreshProductSearchText,
+  invalidateCatalogCache,
+} = require('../services/productCatalogCache');
 
 // [GET] /api/products
 async function getProducts(req, res, next) {
@@ -420,6 +424,8 @@ async function createProduct(req, res, next) {
       return prod;
     });
 
+    refreshProductSearchText(createdProduct.product_id).catch(() => {});
+
     return successResponse(
       res,
       {
@@ -477,6 +483,8 @@ async function updateProduct(req, res, next) {
       where: { product_id: productId },
       data: updateData,
     });
+
+    refreshProductSearchText(productId).catch(() => {});
 
     return successResponse(res, null, 'Cập nhật sản phẩm thành công');
   } catch (error) {
@@ -579,6 +587,7 @@ async function deleteProduct(req, res, next) {
         });
       });
 
+      invalidateCatalogCache();
       return successResponse(res, null, 'Đã xóa vĩnh viễn sản phẩm thành công');
     }
 
@@ -587,6 +596,7 @@ async function deleteProduct(req, res, next) {
       where: { product_id: productId },
       data: { status: 'archived' },
     });
+    invalidateCatalogCache();
     return successResponse(res, null, 'Đã chuyển sản phẩm vào kho lưu trữ (archived)');
   } catch (error) {
     if (error.code === 'P2003') {

@@ -10,6 +10,7 @@ import Chip from '@mui/material/Chip';
 import { HeroBanner } from '../components/home/HeroBanner';
 import { TrustFeatures, FlashSaleSection } from '../components/home/HomeSections';
 import { BrandShowcase } from '../components/home/BrandShowcase';
+import { PersonalizedSection } from '../components/home/PersonalizedSection';
 import ProductCard from '../components/common/ProductCard';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { AppButton } from '../components/ui/AppButton';
@@ -41,6 +42,9 @@ export const HomePage = ({
 
       {/* Flash Sale Deal Sốc */}
       <FlashSaleSection products={products} onNavigate={onNavigate} />
+
+      {/* Gợi ý Cá nhân hóa: Dành riêng cho bạn & Sản phẩm vừa xem */}
+      <PersonalizedSection onNavigate={onNavigate} />
 
       {/* Gaming Gear by Category Showcase */}
       <Box component="section" sx={{ mb: 6 }}>

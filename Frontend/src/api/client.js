@@ -1,13 +1,30 @@
-// API Client with JWT authorization support
+// API Client with JWT authorization & Guest Personalization ID support
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
+function getOrCreateGuestId() {
+  try {
+    let guestId = localStorage.getItem('geark_guest_id');
+    if (!guestId) {
+      const rand = Math.random().toString(36).substring(2, 10);
+      const ts = Date.now().toString(36);
+      guestId = `g_${ts}_${rand}`;
+      localStorage.setItem('geark_guest_id', guestId);
+    }
+    return guestId;
+  } catch {
+    return null;
+  }
+}
+
 export async function request(endpoint, options = {}) {
   const token = localStorage.getItem('geark_token');
+  const guestId = getOrCreateGuestId();
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(guestId ? { 'X-Guest-Id': guestId } : {}),
     ...options.headers,
   };
 
