@@ -31,6 +31,53 @@ function extractSpecsText(variants = []) {
   return parts.join(' ');
 }
 
+function buildSpecsSummary(variants = [], description = '') {
+  const specMap = new Map();
+  const inStockVariantNames = [];
+
+  for (const v of variants) {
+    if ((v.stock || 0) > 0 && v.variant_name) {
+      inStockVariantNames.push(`${v.variant_name} (còn ${v.stock})`);
+    }
+    if (v.specifications) {
+      let specObj = v.specifications;
+      if (typeof specObj === 'string') {
+        try {
+          specObj = JSON.parse(specObj);
+        } catch {
+          specObj = null;
+        }
+      }
+      if (specObj && typeof specObj === 'object' && !Array.isArray(specObj)) {
+        Object.entries(specObj).forEach(([k, val]) => {
+          const cleanKey = String(k || '').trim();
+          const cleanVal = val !== null && val !== undefined ? String(val).trim() : '';
+          if (cleanKey && cleanVal && !specMap.has(cleanKey)) {
+            specMap.set(cleanKey, cleanVal);
+          }
+        });
+      }
+    }
+  }
+
+  const specEntries = Array.from(specMap.entries())
+    .slice(0, 10)
+    .map(([k, val]) => `${k}: ${val}`);
+
+  const chunks = [];
+  if (inStockVariantNames.length > 0) {
+    chunks.push(`Phiên bản còn hàng: ${inStockVariantNames.slice(0, 4).join(', ')}`);
+  }
+  if (specEntries.length > 0) {
+    chunks.push(`Thông số: ${specEntries.join(' | ')}`);
+  }
+  if (description) {
+    const cleanDesc = String(description).replace(/\s+/g, ' ').trim().slice(0, 180);
+    if (cleanDesc) chunks.push(`Mô tả: ${cleanDesc}`);
+  }
+  return chunks.join(' ; ');
+}
+
 function buildProductSearchText({
   product_name = '',
   brand_name = '',
@@ -147,6 +194,11 @@ async function getActiveProductsCatalog(forceRefresh = false) {
     const total_stock = p.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
     const variant_count = p.variants.length;
     const variant_id = p.variants.length > 0 ? Number(p.variants[0].variant_id) : null;
+    const firstInStockVariant = p.variants.find((v) => (v.stock || 0) > 0);
+    const in_stock_variant_id = firstInStockVariant
+      ? Number(firstInStockVariant.variant_id)
+      : variant_id;
+    const in_stock_variant_name = firstInStockVariant?.variant_name || p.variants[0]?.variant_name || null;
 
     const review_count = p.reviews.length;
     const avg_rating =
@@ -190,6 +242,8 @@ async function getActiveProductsCatalog(forceRefresh = false) {
       brand_name: p.brand?.brand_name || null,
       brand_slug: p.brand?.slug || null,
       variant_id,
+      in_stock_variant_id,
+      in_stock_variant_name,
       min_price,
       max_price,
       min_sale_price,
@@ -204,6 +258,7 @@ async function getActiveProductsCatalog(forceRefresh = false) {
         norm_brand,
         norm_category,
         tokens: search_tokens,
+        specs_summary: buildSpecsSummary(p.variants, p.description),
       },
     };
   });

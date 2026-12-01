@@ -38,6 +38,7 @@ import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
+import SmartToyIcon from '@mui/icons-material/SmartToy';
 
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -59,6 +60,7 @@ import InventoryTab from './pageDashboard/InventoryTab';
 import UsersTab from './pageDashboard/UsersTab';
 import ReviewsTab from './pageDashboard/ReviewsTab';
 import WarrantyTab from './pageDashboard/WarrantyTab';
+import ChatbotTab from './pageDashboard/ChatbotTab';
 import AddProductModal from './pageDashboard/AddProductModal';
 import EditProductModal from './pageDashboard/EditProductModal';
 
@@ -85,6 +87,8 @@ const PATH_TO_TAB = {
   'reviews': 'reviews',
   'warranty': 'warranties',
   'warranties': 'warranties',
+  'chatbot': 'chatbot',
+  'ai-chatbot': 'chatbot',
 };
 
 const TAB_TO_PATH = {
@@ -99,6 +103,7 @@ const TAB_TO_PATH = {
   users: 'admin/user',
   reviews: 'admin/reviews',
   warranties: 'admin/warranties',
+  chatbot: 'admin/chatbot',
 };
 
 export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
@@ -569,6 +574,13 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
         {renderNavBtn('coupons', 'Mã giảm giá (Coupons)', <CreditCardOutlinedIcon sx={{ fontSize: 18 }} />)}
 
         {renderGroupTitle('HỆ THỐNG')}
+        {renderNavBtn(
+          'chatbot',
+          'AI Chatbot Tư Vấn',
+          <SmartToyIcon sx={{ fontSize: 18 }} />,
+          () => isAdmin ? handleTabChange('chatbot') : toast.warning('Chỉ Quản trị viên (Admin) mới có quyền bật/tắt và cấu hình AI Chatbot!'),
+          !isAdmin && <Chip label="Admin" size="small" sx={{ height: 18, fontSize: 10, bgcolor: '#F1F5F9', color: '#94A3B8' }} />
+        )}
         {renderNavBtn('login', 'Login', <LockOutlinedIcon sx={{ fontSize: 18 }} />, () => { setMobileSidebarOpen(false); onNavigate('home'); })}
 
         <ListItemButton
@@ -754,6 +766,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
           {activeTab === 'users' && <UsersTab user={user} isAdmin={isAdmin} toast={toast} Icons={Icons} />}
           {activeTab === 'reviews' && <ReviewsTab isAdmin={isAdmin} formatPrice={formatPrice} />}
           {activeTab === 'warranties' && <WarrantyTab isAdmin={isAdmin} formatPrice={formatPrice} Icons={Icons} />}
+          {activeTab === 'chatbot' && isAdmin && <ChatbotTab toast={toast} onNavigate={onNavigate} />}
         </Box>
       </Box>
 
