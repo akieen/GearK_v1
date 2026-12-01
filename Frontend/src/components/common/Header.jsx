@@ -29,9 +29,12 @@ import LockResetIcon from '@mui/icons-material/LockReset';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import HistoryIcon from '@mui/icons-material/History';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
+import BuildIcon from '@mui/icons-material/Build';
 
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
+import { useCompare } from '../../context/CompareContext';
 import { productApi } from '../../api/productApi';
 import { searchApi, trackingApi } from '../../api/personalizationApi';
 import { trackSearchClick } from '../../utils/tracker';
@@ -48,6 +51,7 @@ const priceFilters = [
 export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
   const { user, isStaff, logout, openAuthModal, quickLogin } = useAuth();
   const { cartCount, wishlistCount, setIsCartDrawerOpen } = useCart();
+  const { compareCount } = useCompare();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -734,7 +738,23 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Header Right Actions */}
-            <Stack direction="row" spacing={{ xs: 0.5, sm: 1.5 }} sx={{ alignItems: 'center', ml: { xs: 'auto', md: 0 } }}>
+            <Stack direction="row" spacing={{ xs: 0.5, sm: 1.25 }} sx={{ alignItems: 'center', ml: { xs: 'auto', md: 0 } }}>
+              {/* Compare Gear */}
+              <IconButton
+                onClick={() => onNavigate('compare')}
+                title="So sánh thông số sản phẩm"
+                sx={{
+                  color: currentRoute === 'compare' ? 'primary.main' : 'text.primary',
+                  borderRadius: 2,
+                  p: 1,
+                  '&:hover': { color: 'primary.main', backgroundColor: 'rgba(227, 0, 25, 0.05)' },
+                }}
+              >
+                <Badge badgeContent={compareCount} color="error" max={4}>
+                  <CompareArrowsIcon sx={{ fontSize: 22 }} />
+                </Badge>
+              </IconButton>
+
               {/* Wishlist */}
               <IconButton
                 onClick={() => onNavigate('wishlist')}
@@ -932,19 +952,56 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
               </Button>
             ))}
 
-            <Button
-              size="small"
-              onClick={() => onNavigate('products')}
-              sx={{
-                fontWeight: 800,
-                color: 'primary.main',
-                minWidth: 'auto',
-                p: '4px 8px',
-                ml: 'auto',
-              }}
-            >
-              Tất Cả Sản Phẩm
-            </Button>
+            <Stack direction="row" spacing={1.5} sx={{ ml: 'auto', alignItems: 'center', flexShrink: 0 }}>
+              <Button
+                size="small"
+                startIcon={<BuildIcon sx={{ fontSize: 16 }} />}
+                onClick={() => onNavigate('setup-builder')}
+                sx={{
+                  fontWeight: 800,
+                  color: currentRoute === 'setup-builder' ? '#FFFFFF' : 'primary.main',
+                  bgcolor: currentRoute === 'setup-builder' ? 'primary.main' : '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  borderRadius: 2,
+                  px: 1.5,
+                  py: 0.35,
+                  whiteSpace: 'nowrap',
+                  '&:hover': { bgcolor: '#FEE2E2', color: 'primary.main' },
+                }}
+              >
+                Build Góc Gaming (-5%)
+              </Button>
+
+              <Button
+                size="small"
+                startIcon={<CompareArrowsIcon sx={{ fontSize: 16 }} />}
+                onClick={() => onNavigate('compare')}
+                sx={{
+                  fontWeight: 700,
+                  color: currentRoute === 'compare' ? 'primary.main' : 'text.secondary',
+                  minWidth: 'auto',
+                  p: '4px 8px',
+                  whiteSpace: 'nowrap',
+                  '&:hover': { color: 'primary.main' },
+                }}
+              >
+                So sánh ({compareCount})
+              </Button>
+
+              <Button
+                size="small"
+                onClick={() => onNavigate('products')}
+                sx={{
+                  fontWeight: 800,
+                  color: 'primary.main',
+                  minWidth: 'auto',
+                  p: '4px 8px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Tất Cả Sản Phẩm
+              </Button>
+            </Stack>
           </Box>
         </Container>
       </Box>
@@ -993,6 +1050,8 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
           <Stack spacing={0.5} sx={{ mb: 2 }}>
             {[
               { label: '🏠 Trang chủ', route: 'home' },
+              { label: '🛠️ Build Góc Gaming (-5%)', route: 'setup-builder' },
+              { label: `⚖️ So sánh thông số (${compareCount})`, route: 'compare' },
               { label: '🔥 Tất cả sản phẩm', route: 'products' },
               { label: `❤️ Yêu thích (${wishlistCount})`, route: 'wishlist' },
               ...(user ? [{ label: '📦 Đơn hàng & Bảo hành', route: 'my-orders' }, { label: '👤 Thông tin tài khoản', route: 'profile' }] : []),

@@ -3,6 +3,7 @@ const { generateOrderCode, successResponse, errorResponse, validatePhone } = req
 const { sendOrderSuccessMail } = require('../services/mailService');
 const { trackEvent } = require('../services/personalizationService');
 const { invalidateCatalogCache } = require('../services/productCatalogCache');
+const { COMBO_COUPON_CODE, checkComboCouponEligibility } = require('../utils/comboHelper');
 
 // Core order creation logic reusable by createOrder and VNPay payment callback
 async function executeOrderCreation(tx, {
@@ -190,6 +191,18 @@ async function executeOrderCreation(tx, {
         const err = new Error('Mã giảm giá đã hết lượt sử dụng');
         err.status = 400;
         throw err;
+      }
+
+      if (cp.coupon_code === COMBO_COUPON_CODE) {
+        const comboCheck = await checkComboCouponEligibility(
+          tx,
+          itemsToInsert.map((it) => it.variant_id)
+        );
+        if (!comboCheck.eligible) {
+          const err = new Error(comboCheck.message);
+          err.status = 400;
+          throw err;
+        }
       }
 
       appliedCouponId = cp.coupon_id;

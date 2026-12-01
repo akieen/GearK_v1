@@ -43,6 +43,13 @@ export const productApi = {
 
   getProductById: (id) => request(`/products/id/${id}`),
 
+  compareProducts: (ids = []) => {
+    const list = Array.isArray(ids) ? ids.join(',') : String(ids || '');
+    return request(`/products/compare?ids=${encodeURIComponent(list)}`);
+  },
+
+  getSetupBuilderCatalog: () => request('/products/setup-builder'),
+
   createProduct: (data) =>
     request('/products', {
       method: 'POST',

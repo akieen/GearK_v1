@@ -62,19 +62,29 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
   }, [fetchCart]);
 
   useEffect(() => {
+    const searchQs = (window.location.search || '').replace(/^\?/, '');
     const hash = window.location.hash || '';
-    const qs = hash.includes('?') ? hash.split('?')[1] : '';
-    const sp = new URLSearchParams(qs);
+    const hashQs = hash.includes('?') ? hash.split('?')[1] : '';
+    const sp = new URLSearchParams(searchQs || hashQs);
     const cCode = initialCoupon || sp.get('coupon');
-    if (cCode && !appliedCoupon) {
+    if (cCode && !appliedCoupon && cart.items && cart.items.length > 0) {
       setCouponCode(cCode);
-      couponApi.validateCoupon(cCode, cartTotal || 1).then((res) => {
-        if (res.success && res.data) {
-          setAppliedCoupon(res.data);
-        }
-      }).catch(() => {});
+      const itemsPayload = cart.items.map((it) => ({
+        variant_id: it.variant_id,
+        quantity: it.quantity,
+      }));
+      couponApi
+        .validateCoupon(cCode, cartTotal || 1, itemsPayload)
+        .then((res) => {
+          if (res.success && res.data) {
+            setAppliedCoupon(res.data);
+          }
+        })
+        .catch(() => {
+          setAppliedCoupon(null);
+        });
     }
-  }, [initialCoupon, cartTotal, appliedCoupon]);
+  }, [initialCoupon, cartTotal, appliedCoupon, cart.items]);
 
   useEffect(() => {
     if (!user) {
@@ -157,12 +167,17 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
     if (!couponCode.trim()) return;
     setValidatingCoupon(true);
     try {
-      const res = await couponApi.validateCoupon(couponCode.trim(), cartTotal);
+      const itemsPayload = (cart.items || []).map((it) => ({
+        variant_id: it.variant_id,
+        quantity: it.quantity,
+      }));
+      const res = await couponApi.validateCoupon(couponCode.trim(), cartTotal, itemsPayload);
       if (res.success && res.data) {
         setAppliedCoupon(res.data);
         toast.success(`Áp dụng mã ${couponCode.toUpperCase()} thành công!`);
       }
     } catch (err) {
+      setAppliedCoupon(null);
       toast.error(err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn');
     } finally {
       setValidatingCoupon(false);

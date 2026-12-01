@@ -1,10 +1,14 @@
 import request from './client';
 
 export const couponApi = {
-  validateCoupon: (coupon_code, total_amount) =>
+  validateCoupon: (coupon_code, total_amount, items = null) =>
     request('/coupons/validate', {
       method: 'POST',
-      body: JSON.stringify({ coupon_code, total_amount }),
+      body: JSON.stringify({
+        coupon_code,
+        total_amount,
+        ...(Array.isArray(items) ? { items } : {}),
+      }),
     }),
 
   getCoupons: () => request('/coupons'),

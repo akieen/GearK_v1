@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const couponController = require('../controllers/couponController');
-const { verifyToken, requireRoles } = require('../middlewares/auth');
+const { verifyToken, optionalToken, requireRoles } = require('../middlewares/auth');
 
-router.post('/validate', couponController.validateCoupon);
+router.post('/validate', optionalToken, couponController.validateCoupon);
 
 // Admin / Staff management
 router.get('/', verifyToken, requireRoles('admin', 'staff'), couponController.getCoupons);

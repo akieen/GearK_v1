@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
+const { COMBO_COUPON_CODE, checkComboCouponEligibility } = require('../utils/comboHelper');
 
 // Helper to parse date params safely into Date object
 function parseDateParam(dateInput, isEndOfDay = false) {
@@ -41,14 +42,15 @@ async function getCoupons(req, res, next) {
 // [POST] /api/coupons/validate
 async function validateCoupon(req, res, next) {
   try {
-    const { coupon_code, total_amount = 0 } = req.body;
+    const { coupon_code, total_amount = 0, items, variant_ids } = req.body;
 
     if (!coupon_code) {
       return errorResponse(res, 'Vui lòng nhập mã giảm giá', 400);
     }
 
+    const normalizedCode = coupon_code.trim().toUpperCase();
     const coupon = await prisma.coupon.findUnique({
-      where: { coupon_code: coupon_code.trim().toUpperCase() },
+      where: { coupon_code: normalizedCode },
     });
 
     if (!coupon) {
@@ -70,6 +72,28 @@ async function validateCoupon(req, res, next) {
     // 3. Kiểm tra giới hạn lượt dùng
     if (coupon.usage_limit !== null && coupon.used_count >= coupon.usage_limit) {
       return errorResponse(res, 'Mã giảm giá đã hết lượt sử dụng', 400);
+    }
+
+    // 4. Nếu là mã Combo Góc Gaming (GEARKCOMBO), kiểm tra bắt buộc phải có >= 3 hạng mục thiết bị khác nhau
+    if (normalizedCode === COMBO_COUPON_CODE) {
+      let targetVariantIds = [];
+      if (Array.isArray(variant_ids) && variant_ids.length > 0) {
+        targetVariantIds = variant_ids;
+      } else if (Array.isArray(items) && items.length > 0) {
+        targetVariantIds = items.map((it) => it?.variant_id).filter(Boolean);
+      } else if (req.user?.user_id) {
+        const userCart = await prisma.cart.findFirst({
+          where: { user_id: BigInt(req.user.user_id) },
+          orderBy: { cart_id: 'desc' },
+          include: { items: { select: { variant_id: true } } },
+        });
+        targetVariantIds = (userCart?.items || []).map((it) => it.variant_id);
+      }
+
+      const comboCheck = await checkComboCouponEligibility(prisma, targetVariantIds);
+      if (!comboCheck.eligible) {
+        return errorResponse(res, comboCheck.message, 400);
+      }
     }
 
     const subtotal = Number(total_amount);
