@@ -26,6 +26,8 @@ function handleUpload(middleware) {
 
 // Public endpoints
 router.get('/', productController.getProducts);
+router.get('/compare', productController.compareProducts);
+router.get('/setup-builder', productController.getSetupBuilderCatalog);
 router.get('/id/:id', productController.getProductById);
 router.get('/:slug', productController.getProductBySlug);
 

@@ -48,7 +48,11 @@ export const CartPage = ({ onNavigate }) => {
     }
     setValidatingCoupon(true);
     try {
-      const res = await couponApi.validateCoupon(couponCode.trim(), subtotal);
+      const cartItemsPayload = (cart.items || []).map((it) => ({
+        variant_id: it.variant_id,
+        quantity: it.quantity,
+      }));
+      const res = await couponApi.validateCoupon(couponCode.trim(), subtotal, cartItemsPayload);
       if (res?.success && res.data) {
         setAppliedCoupon(res.data);
         toast.success(`Áp dụng mã ${couponCode.toUpperCase()} thành công!`);

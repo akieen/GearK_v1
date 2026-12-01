@@ -780,8 +780,276 @@ async function setPrimaryProductImage(req, res, next) {
   }
 }
 
+function parseVariantSpecsObject(rawSpecs) {
+  if (!rawSpecs) return {};
+  let parsed = rawSpecs;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return { 'Thông số': parsed };
+    }
+  }
+  if (Array.isArray(parsed)) {
+    const out = {};
+    parsed.forEach((item) => {
+      if (item && typeof item === 'object') {
+        const k = item.name || item.key || item.label;
+        const v = item.value ?? item.val ?? '';
+        if (k) out[String(k).trim()] = String(v);
+      }
+    });
+    return out;
+  }
+  if (parsed && typeof parsed === 'object') {
+    const out = {};
+    Object.entries(parsed).forEach(([k, v]) => {
+      if (k && v !== null && v !== undefined && String(v).trim() !== '') {
+        out[String(k).trim()] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+      }
+    });
+    return out;
+  }
+  return {};
+}
+
+// [GET] /api/products/compare?ids=1,2,3
+async function compareProducts(req, res, next) {
+  try {
+    const rawIds = String(req.query.ids || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^\d+$/.test(s))
+      .slice(0, 4);
+
+    const rawSlugs = String(req.query.slugs || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+
+    if (rawIds.length === 0 && rawSlugs.length === 0) {
+      return successResponse(res, { items: [], spec_keys: [] }, 'Chưa chọn sản phẩm để so sánh');
+    }
+
+    const whereClause =
+      rawIds.length > 0
+        ? { product_id: { in: rawIds.map((id) => BigInt(id)) } }
+        : { slug: { in: rawSlugs } };
+
+    const products = await prisma.product.findMany({
+      where: whereClause,
+      include: {
+        category: { select: { category_id: true, category_name: true, slug: true } },
+        brand: { select: { brand_id: true, brand_name: true, slug: true } },
+        variants: {
+          orderBy: { price: 'asc' },
+          include: {
+            images: { orderBy: { sort_order: 'asc' } },
+          },
+        },
+        reviews: { select: { rating: true } },
+      },
+    });
+
+    // Giữ đúng thứ tự người dùng đã chọn
+    const ordered =
+      rawIds.length > 0
+        ? rawIds
+            .map((id) => products.find((p) => String(p.product_id) === id))
+            .filter(Boolean)
+        : rawSlugs.map((sl) => products.find((p) => p.slug === sl)).filter(Boolean);
+
+    const specKeySet = new Set();
+
+    const formatted = ordered.map((p) => {
+      const review_count = p.reviews.length;
+      const avg_rating =
+        review_count > 0
+          ? Number((p.reviews.reduce((s, r) => s + r.rating, 0) / review_count).toFixed(1))
+          : 0;
+
+      const parsedVariants = p.variants.map((v) => {
+        const specsObj = parseVariantSpecsObject(v.specifications);
+        Object.keys(specsObj).forEach((k) => specKeySet.add(k));
+        return {
+          variant_id: Number(v.variant_id),
+          sku: v.sku,
+          variant_name: v.variant_name,
+          price: Number(v.price),
+          sale_price: v.sale_price !== null ? Number(v.sale_price) : null,
+          stock: v.stock || 0,
+          warranty_months: v.warranty_months || 0,
+          specifications: specsObj,
+          images: v.images || [],
+        };
+      });
+
+      const prices = parsedVariants.map((v) => v.price);
+      const salePrices = parsedVariants.map((v) => (v.sale_price !== null ? v.sale_price : v.price));
+      const min_price = prices.length > 0 ? Math.min(...prices) : 0;
+      const min_sale_price = salePrices.length > 0 ? Math.min(...salePrices) : min_price;
+      const total_stock = parsedVariants.reduce((sum, v) => sum + v.stock, 0);
+      const max_warranty_months =
+        parsedVariants.length > 0
+          ? Math.max(...parsedVariants.map((v) => v.warranty_months || 0))
+          : 0;
+
+      return {
+        product_id: Number(p.product_id),
+        product_name: p.product_name,
+        slug: p.slug,
+        description: p.description,
+        thumbnail_url: p.thumbnail_url,
+        category_id: Number(p.category_id),
+        category_name: p.category?.category_name || null,
+        category_slug: p.category?.slug || null,
+        brand_id: p.brand_id ? Number(p.brand_id) : null,
+        brand_name: p.brand?.brand_name || null,
+        brand_slug: p.brand?.slug || null,
+        min_price,
+        min_sale_price,
+        total_stock,
+        avg_rating,
+        review_count,
+        max_warranty_months,
+        variant_id: parsedVariants[0]?.variant_id || null,
+        variants: parsedVariants,
+      };
+    });
+
+    return successResponse(
+      res,
+      {
+        items: formatted,
+        spec_keys: Array.from(specKeySet),
+      },
+      'Dữ liệu so sánh thông số sản phẩm'
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
+// [GET] /api/products/setup-builder
+async function getSetupBuilderCatalog(req, res, next) {
+  try {
+    // Đảm bảo mã giảm giá trọn bộ Góc Gaming GEARKCOMBO (5%) luôn sẵn sàng
+    await prisma.coupon
+      .upsert({
+        where: { coupon_code: 'GEARKCOMBO' },
+        update: {},
+        create: {
+          coupon_code: 'GEARKCOMBO',
+          discount_type: 'percent',
+          discount_value: 5,
+          usage_limit: null,
+        },
+      })
+      .catch(() => {});
+
+    const [categories, brands, products] = await Promise.all([
+      prisma.category.findMany({
+        orderBy: { category_id: 'asc' },
+        select: { category_id: true, parent_id: true, category_name: true, slug: true },
+      }),
+      prisma.brand.findMany({
+        orderBy: { brand_name: 'asc' },
+        select: { brand_id: true, brand_name: true, slug: true },
+      }),
+      prisma.product.findMany({
+        where: { status: 'active' },
+        orderBy: { created_at: 'desc' },
+        include: {
+          category: { select: { category_id: true, category_name: true, slug: true } },
+          brand: { select: { brand_id: true, brand_name: true, slug: true } },
+          variants: {
+            orderBy: { price: 'asc' },
+            select: {
+              variant_id: true,
+              sku: true,
+              variant_name: true,
+              price: true,
+              sale_price: true,
+              stock: true,
+              warranty_months: true,
+              specifications: true,
+            },
+          },
+          reviews: { select: { rating: true } },
+        },
+      }),
+    ]);
+
+    const formattedProducts = products
+      .filter((p) => p.variants.length > 0)
+      .map((p) => {
+        const review_count = p.reviews.length;
+        const avg_rating =
+          review_count > 0
+            ? Number((p.reviews.reduce((s, r) => s + r.rating, 0) / review_count).toFixed(1))
+            : 0;
+
+        const variants = p.variants.map((v) => ({
+          variant_id: Number(v.variant_id),
+          sku: v.sku,
+          variant_name: v.variant_name,
+          price: Number(v.price),
+          sale_price: v.sale_price !== null ? Number(v.sale_price) : null,
+          effective_price: v.sale_price !== null ? Number(v.sale_price) : Number(v.price),
+          stock: v.stock || 0,
+          warranty_months: v.warranty_months || 0,
+          specifications: parseVariantSpecsObject(v.specifications),
+        }));
+
+        const min_price = Math.min(...variants.map((v) => v.price));
+        const min_sale_price = Math.min(...variants.map((v) => v.effective_price));
+        const total_stock = variants.reduce((s, v) => s + v.stock, 0);
+
+        return {
+          product_id: Number(p.product_id),
+          product_name: p.product_name,
+          slug: p.slug,
+          thumbnail_url: p.thumbnail_url,
+          category_id: Number(p.category_id),
+          category_name: p.category?.category_name || null,
+          category_slug: p.category?.slug || null,
+          brand_id: p.brand_id ? Number(p.brand_id) : null,
+          brand_name: p.brand?.brand_name || null,
+          brand_slug: p.brand?.slug || null,
+          min_price,
+          min_sale_price,
+          total_stock,
+          avg_rating,
+          review_count,
+          variant_id: variants[0]?.variant_id || null,
+          variants,
+        };
+      });
+
+    return successResponse(
+      res,
+      {
+        categories,
+        brands,
+        products: formattedProducts,
+        combo_offer: {
+          coupon_code: 'GEARKCOMBO',
+          discount_percent: 5,
+          min_slots: 3,
+        },
+      },
+      'Dữ liệu xây dựng Góc Gaming (Setup Builder)'
+    );
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getProducts,
+  compareProducts,
+  getSetupBuilderCatalog,
   getProductBySlug,
   getProductById,
   createProduct,

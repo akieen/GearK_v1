@@ -31,12 +31,16 @@ import AutorenewOutlinedIcon from '@mui/icons-material/AutorenewOutlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
+import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
+import ShareIcon from '@mui/icons-material/Share';
 
 import { productApi } from '../api/productApi';
 import { reviewApi } from '../api/extraApi';
 import { recommendationApi } from '../api/personalizationApi';
 import { trackProductView } from '../utils/tracker';
+import { updatePageSeo, shareOrCopyLink } from '../utils/seo';
 import { useCart } from '../context/CartContext';
+import { useCompare } from '../context/CompareContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatDate } from '../utils/formatters';
@@ -47,6 +51,7 @@ import ProductCard from '../components/common/ProductCard';
 
 export const ProductDetailPage = ({ slug, onNavigate }) => {
   const { addToCart, isInWishlist, toggleWishlist } = useCart();
+  const { isInCompare, toggleCompare } = useCompare();
   const { user, openAuthModal } = useAuth();
   const toast = useToast();
 
@@ -103,6 +108,17 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
           fetchEligibility(prod.product_id);
           // Ghi nhận hành vi xem sản phẩm cho hệ thống cá nhân hóa
           trackProductView(prod);
+          // Cập nhật thẻ SEO & OpenGraph chuẩn chia sẻ mạng xã hội (Zalo, Facebook)
+          const minPrice = prod.variants?.[0]?.sale_price ?? prod.variants?.[0]?.price ?? 0;
+          updatePageSeo({
+            title: `${prod.product_name} | GearK Gaming Store`,
+            description:
+              (prod.description || '').slice(0, 155) ||
+              `Mua chính hãng ${prod.product_name} giá tốt nhất tại GearK (${Number(minPrice).toLocaleString('vi-VN')}₫). Bảo hành 1 đổi 1.`,
+            image: prod.thumbnail_url || '',
+            url: `${window.location.origin}/product/${prod.slug}`,
+            type: 'product',
+          });
           // Tải gợi ý sản phẩm tương tự & thường mua cùng
           Promise.all([
             recommendationApi.getSimilar(prod.product_id, 4),
@@ -352,6 +368,35 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
                 </AppButton>
                 <AppButton variant="primary" size="large" fullWidth glow startIcon={<FlashOnIcon />} onClick={handleBuyNow} sx={{ minHeight: 46 }}>
                   Mua ngay
+                </AppButton>
+              </Stack>
+
+              {/* Compare & Social Share Quick Actions */}
+              <Stack direction="row" spacing={1.5} sx={{ mt: 1.5 }}>
+                <AppButton
+                  variant={isInCompare(product.product_id) ? 'primary' : 'soft'}
+                  size="small"
+                  fullWidth
+                  startIcon={<CompareArrowsIcon />}
+                  onClick={() => toggleCompare(product)}
+                >
+                  {isInCompare(product.product_id) ? 'Đã chọn so sánh' : 'So sánh thông số'}
+                </AppButton>
+                <AppButton
+                  variant="soft"
+                  size="small"
+                  fullWidth
+                  startIcon={<ShareIcon />}
+                  onClick={() =>
+                    shareOrCopyLink({
+                      title: product.product_name,
+                      text: `Xem sản phẩm ${product.product_name} tại GearK`,
+                      url: `${window.location.origin}/product/${product.slug}`,
+                      toast,
+                    })
+                  }
+                >
+                  Chia sẻ sản phẩm
                 </AppButton>
               </Stack>
 
