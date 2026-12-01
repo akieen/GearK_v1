@@ -34,6 +34,8 @@ import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 
 import { productApi } from '../api/productApi';
 import { reviewApi } from '../api/extraApi';
+import { recommendationApi } from '../api/personalizationApi';
+import { trackProductView } from '../utils/tracker';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -41,6 +43,7 @@ import { formatDate } from '../utils/formatters';
 import { PriceDisplay } from '../components/ui/PriceDisplay';
 import { AppButton } from '../components/ui/AppButton';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import ProductCard from '../components/common/ProductCard';
 
 export const ProductDetailPage = ({ slug, onNavigate }) => {
   const { addToCart, isInWishlist, toggleWishlist } = useCart();
@@ -48,6 +51,8 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
   const toast = useToast();
 
   const [product, setProduct] = useState(null);
+  const [similarProducts, setSimilarProducts] = useState([]);
+  const [boughtTogether, setBoughtTogether] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState('');
   const [selectedVariant, setSelectedVariant] = useState(null);
@@ -96,6 +101,18 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
         if (prod.product_id) {
           fetchReviews(prod.product_id);
           fetchEligibility(prod.product_id);
+          // Ghi nhận hành vi xem sản phẩm cho hệ thống cá nhân hóa
+          trackProductView(prod);
+          // Tải gợi ý sản phẩm tương tự & thường mua cùng
+          Promise.all([
+            recommendationApi.getSimilar(prod.product_id, 4),
+            recommendationApi.getBoughtTogether(prod.product_id, 4),
+          ])
+            .then(([simRes, btRes]) => {
+              if (simRes?.success && simRes.data) setSimilarProducts(simRes.data.items || []);
+              if (btRes?.success && btRes.data) setBoughtTogether(btRes.data.items || []);
+            })
+            .catch(() => {});
         }
       }
     } catch (err) {
@@ -517,6 +534,75 @@ export const ProductDetailPage = ({ slug, onNavigate }) => {
             </Stack>
           )}
         </Paper>
+
+        {/* Frequently Bought Together Section */}
+        {boughtTogether.length > 0 && (
+          <Box sx={{ mt: 5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 900, textTransform: 'uppercase' }}>
+                  Thường được mua cùng
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Hoàn thiện góc Gaming của bạn với các phụ kiện tương thích được lựa chọn nhiều nhất
+                </Typography>
+              </Box>
+            </Box>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'repeat(2, minmax(0, 1fr))',
+                  sm: 'repeat(2, minmax(0, 1fr))',
+                  md: 'repeat(4, minmax(0, 1fr))',
+                },
+                gap: { xs: 1.25, sm: 2.5 },
+              }}
+            >
+              {boughtTogether.map((item) => (
+                <Box key={item.product_id} sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                  <ProductCard product={item} onNavigate={onNavigate} />
+                  {item.bundle_reason && (
+                    <Typography variant="caption" sx={{ mt: 0.5, px: 1, color: '#059669', fontWeight: 600, fontSize: '0.7rem' }}>
+                      ✓ {item.bundle_reason}
+                    </Typography>
+                  )}
+                </Box>
+              ))}
+            </Box>
+          </Box>
+        )}
+
+        {/* Similar Products Section */}
+        {similarProducts.length > 0 && (
+          <Box sx={{ mt: 5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 900, textTransform: 'uppercase' }}>
+                  Sản phẩm tương tự
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Cùng phân khúc và danh mục để bạn dễ dàng so sánh trước khi chọn mua
+                </Typography>
+              </Box>
+            </Box>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'repeat(2, minmax(0, 1fr))',
+                  sm: 'repeat(2, minmax(0, 1fr))',
+                  md: 'repeat(4, minmax(0, 1fr))',
+                },
+                gap: { xs: 1.25, sm: 2.5 },
+              }}
+            >
+              {similarProducts.map((item) => (
+                <ProductCard key={item.product_id} product={item} onNavigate={onNavigate} />
+              ))}
+            </Box>
+          </Box>
+        )}
       </Container>
     </Box>
   );

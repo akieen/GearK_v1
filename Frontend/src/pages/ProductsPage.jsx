@@ -13,6 +13,7 @@ import Chip from '@mui/material/Chip';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
 import { productApi } from '../api/productApi';
+import { searchApi } from '../api/personalizationApi';
 import ProductCard from '../components/common/ProductCard';
 import ProductFilterSidebar from '../components/products/ProductFilterSidebar';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -36,8 +37,9 @@ export const ProductsPage = ({
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
-  const [sortOption, setSortOption] = useState('newest');
+  const [sortOption, setSortOption] = useState(initialSearch ? 'relevance' : 'newest');
   const [currentPage, setCurrentPage] = useState(1);
+  const [isPersonalizedSearch, setIsPersonalizedSearch] = useState(false);
 
   // Sync with prop updates
   useEffect(() => {
@@ -49,7 +51,10 @@ export const ProductsPage = ({
   }, [initialBrand]);
 
   useEffect(() => {
-    if (initialSearch !== undefined) setSearchTerm(initialSearch);
+    if (initialSearch !== undefined) {
+      setSearchTerm(initialSearch);
+      if (initialSearch) setSortOption('relevance');
+    }
   }, [initialSearch]);
 
   const fetchFilteredProducts = useCallback(async () => {
@@ -62,13 +67,26 @@ export const ProductsPage = ({
       };
       if (categorySlug) params.category_slug = categorySlug;
       if (brandSlug) params.brand_slug = brandSlug;
-      if (searchTerm) params.search = searchTerm;
+      if (searchTerm) params.q = searchTerm;
       if (minPrice) params.min_price = minPrice;
       if (maxPrice) params.max_price = maxPrice;
 
-      const res = await productApi.getProducts(params);
-      if (res.success && res.data) {
+      // Sử dụng bộ máy tìm kiếm thông minh tiếng Việt + cá nhân hóa
+      let res = null;
+      try {
+        res = await searchApi.search(params);
+      } catch {
+        const fallbackParams = { ...params };
+        if (fallbackParams.q) {
+          fallbackParams.search = fallbackParams.q;
+          delete fallbackParams.q;
+        }
+        res = await productApi.getProducts(fallbackParams);
+      }
+
+      if (res?.success && res.data) {
         setProducts(res.data.items || []);
+        setIsPersonalizedSearch(Boolean(res.data.meta?.personalized && searchTerm));
         if (res.data.pagination) {
           setPagination(res.data.pagination);
         }
@@ -181,6 +199,28 @@ export const ProductsPage = ({
                   ({pagination.total || products.length} sản phẩm)
                 </Typography>
 
+                {searchTerm && (
+                  <Chip
+                    label={`Từ khóa: "${searchTerm}"`}
+                    size="small"
+                    onDelete={() => setSearchTerm('')}
+                    sx={{ height: 24, fontSize: '0.72rem', fontWeight: 600 }}
+                  />
+                )}
+                {isPersonalizedSearch && sortOption === 'relevance' && (
+                  <Chip
+                    label="✦ Đã cá nhân hóa kết quả"
+                    size="small"
+                    sx={{
+                      height: 24,
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      bgcolor: '#FEF2F2',
+                      color: '#B91C1C',
+                      border: '1px solid #FECACA',
+                    }}
+                  />
+                )}
                 {/* Active Filter Chips */}
                 {categorySlug && activeCategoryObj && (
                   <Chip
@@ -225,7 +265,9 @@ export const ProductsPage = ({
                       '& .MuiSelect-select': { py: 0.75, px: 1.25 },
                     }}
                   >
+                    <MenuItem value="relevance">Phù hợp nhất (Cá nhân hóa)</MenuItem>
                     <MenuItem value="newest">Mới nhất</MenuItem>
+                    <MenuItem value="popular">Bán chạy nhất</MenuItem>
                     <MenuItem value="price_asc">Giá tăng dần</MenuItem>
                     <MenuItem value="price_desc">Giá giảm dần</MenuItem>
                     <MenuItem value="rating">Đánh giá cao nhất</MenuItem>

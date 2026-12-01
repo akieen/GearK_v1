@@ -17,6 +17,9 @@ const uploadRoutes = require('./uploadRoutes');
 const inventoryRoutes = require('./inventoryRoutes');
 const paymentRoutes = require('./paymentRoutes');
 const warrantyRoutes = require('./warrantyRoutes');
+const trackingRoutes = require('./trackingRoutes');
+const recommendationRoutes = require('./recommendationRoutes');
+const searchRoutes = require('./searchRoutes');
 const paymentController = require('../controllers/paymentController');
 
 // API Health Check & Database connection status
@@ -60,5 +63,8 @@ router.use('/upload', uploadRoutes);
 router.use('/inventory', inventoryRoutes);
 router.use('/payment', paymentRoutes);
 router.use('/warranties', warrantyRoutes);
+router.use('/tracking', trackingRoutes);
+router.use('/recommendations', recommendationRoutes);
+router.use('/search', searchRoutes);
 
 module.exports = router;

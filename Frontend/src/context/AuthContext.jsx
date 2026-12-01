@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/authApi';
 import { useToast } from './ToastContext';
+import { mergeGuestProfileOnLogin } from '../utils/tracker';
 
 const AuthContext = createContext(null);
 
@@ -47,6 +48,7 @@ export const AuthProvider = ({ children }) => {
         setToken(userToken);
         localStorage.setItem('geark_token', userToken);
         localStorage.setItem('geark_user', JSON.stringify(userData));
+        mergeGuestProfileOnLogin();
         toast.success(`Chào mừng ${userData.full_name} quay trở lại!`);
         setAuthModalOpen(false);
         return { success: true };
@@ -67,6 +69,7 @@ export const AuthProvider = ({ children }) => {
         setToken(userToken);
         localStorage.setItem('geark_token', userToken);
         localStorage.setItem('geark_user', JSON.stringify(userData));
+        mergeGuestProfileOnLogin();
         toast.success(`Chào mừng ${userData.full_name} đã đăng nhập qua Google!`);
         setAuthModalOpen(false);
         return { success: true };
@@ -101,6 +104,7 @@ export const AuthProvider = ({ children }) => {
         setToken(userToken);
         localStorage.setItem('geark_token', userToken);
         localStorage.setItem('geark_user', JSON.stringify(userData));
+        mergeGuestProfileOnLogin();
         toast.success(`Chúc mừng ${userData.full_name}, tài khoản đã được kích hoạt thành công!`);
         setAuthModalOpen(false);
         return { success: true };

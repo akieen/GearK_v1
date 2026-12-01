@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { generateSku, successResponse, errorResponse } = require('../utils/helpers');
+const { refreshProductSearchText } = require('../services/productCatalogCache');
 
 // Helper to safely format specifications for MySQL JSON column
 function normalizeSpecifications(specifications) {
@@ -149,6 +150,8 @@ async function updateVariant(req, res, next) {
       data: updateData,
     });
 
+    refreshProductSearchText(existing.product_id).catch(() => {});
+
     return successResponse(res, null, 'Cập nhật phiên bản thành công');
   } catch (error) {
     if (error.code === 'P2002') {
@@ -173,6 +176,8 @@ async function deleteVariant(req, res, next) {
     await prisma.productVariant.delete({
       where: { variant_id: variantId },
     });
+
+    refreshProductSearchText(existing.product_id).catch(() => {});
 
     return successResponse(res, null, 'Xóa phiên bản sản phẩm thành công');
   } catch (error) {

@@ -55,6 +55,24 @@ async function optionalToken(req, res, next) {
   } catch (err) {
     // Ignore invalid optional token
   }
+
+  // Extract optional anonymous guest ID from header or query for personalization
+  const rawGuestId = req.headers['x-guest-id'] || req.query?.guest_id || req.body?.guest_id || '';
+  const cleanGuestId = typeof rawGuestId === 'string'
+    ? rawGuestId.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+    : '';
+  if (cleanGuestId) {
+    req.guestId = cleanGuestId;
+  }
+
+  if (req.user && req.user.user_id) {
+    req.actorKey = `user_${req.user.user_id}`;
+  } else if (req.guestId) {
+    req.actorKey = `guest_${req.guestId}`;
+  } else {
+    req.actorKey = null;
+  }
+
   next();
 }
 

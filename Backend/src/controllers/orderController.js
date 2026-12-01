@@ -1,6 +1,8 @@
 const prisma = require('../config/prisma');
 const { generateOrderCode, successResponse, errorResponse, validatePhone } = require('../utils/helpers');
 const { sendOrderSuccessMail } = require('../services/mailService');
+const { trackEvent } = require('../services/personalizationService');
+const { invalidateCatalogCache } = require('../services/productCatalogCache');
 
 // Core order creation logic reusable by createOrder and VNPay payment callback
 async function executeOrderCreation(tx, {
@@ -150,6 +152,7 @@ async function executeOrderCreation(tx, {
 
     itemsToInsert.push({
       variant_id: variant.variant_id,
+      product_id: variant.product_id,
       product_name: variant.product.product_name,
       variant_name: variant.variant_name,
       unit_price: unitPrice,
@@ -310,6 +313,7 @@ async function executeOrderCreation(tx, {
     street_address: street_address || null,
     payment_method,
     items: itemsToInsert.map((item) => ({
+      product_id: item.product_id,
       product_name: item.product_name,
       variant_name: item.variant_name,
       quantity: item.quantity,
@@ -358,6 +362,23 @@ async function createOrder(req, res, next) {
       }).catch((err) => {
         console.error('[Mail Error] Gửi mail xác nhận đơn hàng thất bại:', err.message);
       });
+    }
+
+    // Xóa cache danh mục để cập nhật tồn kho & lượt bán mới, đồng thời ghi nhận hành vi mua hàng
+    invalidateCatalogCache();
+    if (Array.isArray(orderData.items)) {
+      Promise.all(
+        orderData.items
+          .filter((it) => it.product_id)
+          .map((it) =>
+            trackEvent({
+              userId: req.user.user_id,
+              eventType: 'purchase',
+              productId: it.product_id,
+              priceSnapshot: it.unit_price,
+            })
+          )
+      ).catch((err) => console.warn('[Personalization] Order track error:', err.message));
     }
 
     return successResponse(res, orderData, 'Đặt hàng thành công', 201);

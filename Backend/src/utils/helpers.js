@@ -46,6 +46,44 @@ function removeVietnameseTones(str) {
     .replace(/[đĐ]/g, 'd');
 }
 
+function normalizeVietnamese(str) {
+  if (!str) return '';
+  return removeVietnameseTones(str)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function levenshteinDistance(a = '', b = '') {
+  if (a === b) return 0;
+  const alen = a.length;
+  const blen = b.length;
+  if (alen === 0) return blen;
+  if (blen === 0) return alen;
+
+  let prev = new Array(blen + 1);
+  let curr = new Array(blen + 1);
+  for (let j = 0; j <= blen; j++) prev[j] = j;
+
+  for (let i = 1; i <= alen; i++) {
+    curr[0] = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= blen; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + cost
+      );
+    }
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[blen];
+}
+
 function generateSku(productName = '', variantName = '') {
   const STOP_WORDS = new Set([
     'CHUOT', 'BAN', 'PHIM', 'TAI', 'NGHE', 'LOT', 'GHE', 'MAN', 'HINH',
@@ -123,6 +161,9 @@ function validatePassword(password) {
 
 module.exports = {
   slugify,
+  removeVietnameseTones,
+  normalizeVietnamese,
+  levenshteinDistance,
   generateSku,
   generateOrderCode,
   successResponse,
