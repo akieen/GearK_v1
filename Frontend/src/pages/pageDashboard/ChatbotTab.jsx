@@ -372,27 +372,6 @@ export default function ChatbotTab({ toast, onNavigate }) {
               border: keyMeta.has_active_key ? '1px solid #BBF7D0' : '1px solid #FDE68A',
             }}
           >
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-              <KeyIcon
-                sx={{
-                  fontSize: 18,
-                  color: keyMeta.has_active_key ? '#15803D' : '#D97706',
-                }}
-              />
-              <Typography
-                sx={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: keyMeta.has_active_key ? '#166534' : '#92400E',
-                }}
-              >
-                {keyMeta.active_key_source === 'database'
-                  ? `Đang kết nối Gemini API Key lưu trong Hệ thống (${keyMeta.masked_key})`
-                  : keyMeta.active_key_source === 'env'
-                    ? `Đang kết nối GEMINI_API_KEY từ biến môi trường VPS .env (${keyMeta.masked_key})`
-                    : 'Chưa cấu hình GEMINI_API_KEY — Đang chạy chế độ Tư vấn Thông minh Nội bộ (Fallback)'}
-              </Typography>
-            </Stack>
             <Typography sx={{ fontSize: 12, color: '#475569' }}>
               Trợ lý tự động đồng bộ danh sách sản phẩm còn hàng từ <code>productCatalogCache.js</code> và sở thích cá nhân từ <code>user_profiles</code>.
             </Typography>
@@ -410,41 +389,6 @@ export default function ChatbotTab({ toast, onNavigate }) {
           </Box>
 
           <Stack spacing={2}>
-            <TextField
-              label="Tên hiển thị của Trợ lý AI"
-              size="small"
-              fullWidth
-              value={botName}
-              onChange={(e) => setBotName(e.target.value)}
-              placeholder="VD: GearK AI Advisor"
-            />
-
-            <TextField
-              select
-              label="Mô hình Gemini AI"
-              size="small"
-              fullWidth
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-            >
-              {MODEL_OPTIONS.map((opt) => (
-                <MenuItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            <TextField
-              label="Cập nhật Gemini API Key mới (Để trống nếu giữ nguyên hoặc dùng .env)"
-              size="small"
-              type="password"
-              fullWidth
-              value={newApiKey}
-              onChange={(e) => setNewApiKey(e.target.value)}
-              placeholder="AIzaSy..."
-              helperText="Lấy miễn phí tại Google AI Studio (aistudio.google.com). Key được mã hóa che mặt nạ khi hiển thị."
-            />
-
             <TextField
               label="Câu chào mở đầu khi khách bật khung chat"
               multiline
