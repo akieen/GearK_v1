@@ -666,7 +666,7 @@ QUY TẮC BẮT BUỘC:
   let lastError = null;
   for (const modelName of modelsToTry) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 18000);
+    const timer = setTimeout(() => controller.abort(), 28000);
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         modelName
