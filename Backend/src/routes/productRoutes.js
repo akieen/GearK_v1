@@ -3,7 +3,8 @@ const router = express.Router();
 const multer = require('multer');
 const productController = require('../controllers/productController');
 const variantController = require('../controllers/variantController');
-const { verifyToken, requireRoles } = require('../middlewares/auth');
+const { verifyToken, optionalToken, requireRoles } = require('../middlewares/auth');
+router.use(optionalToken);
 const { upload } = require('../middlewares/upload');
 const { errorResponse } = require('../utils/helpers');
 

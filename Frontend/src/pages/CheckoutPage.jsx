@@ -443,7 +443,6 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
                   {/* VietQR Bank Transfer */}
                   <Paper
                     variant="outlined"
-                    onClick={() => setPaymentMethod('bank_transfer')}
                     sx={{
                       p: 2,
                       borderRadius: 2,
@@ -456,14 +455,14 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
                   >
                     <FormControlLabel
                       value="bank_transfer"
-                      control={<Radio color="primary" />}
+                      control={<Radio color="primary" disabled />}
                       label={
                         <Box>
                           <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>
-                            Chuyển khoản Ngân hàng (VietQR - Miễn phí)
+                            Chuyển khoản ngân hàng — chưa hỗ trợ
                           </Typography>
                           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            Quét mã QR qua app ngân hàng hoặc Internet Banking xác nhận tức thì.
+                            Vui lòng chọn COD hoặc VNPay để thanh toán.
                           </Typography>
                         </Box>
                       }
@@ -507,7 +506,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
                             />
                           </Box>
                           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                            Chuyển sang cổng VNPAY quét mã QR Pay hoặc nhập thẻ ATM nội địa / Visa / Master. Đơn hàng chỉ được tạo sau khi thanh toán thành công.
+                            Đơn được giữ hàng trong 15 phút để bạn thanh toán qua VNPay. Nếu chưa hoàn tất, hệ thống sẽ giải phóng hàng sau thời gian chờ xác nhận.
                           </Typography>
                         </Box>
                       }

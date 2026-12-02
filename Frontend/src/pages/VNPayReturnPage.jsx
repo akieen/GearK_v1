@@ -54,7 +54,9 @@ const getVNPayErrorMessage = (code, defaultMsg) => {
 
 export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
   const { fetchCart } = useCart();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [transactionData, setTransactionData] = useState(null);
 
   // Extract query parameters from URL Search & Hash if not fully present in params
@@ -63,43 +65,44 @@ export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
     ? new URLSearchParams(window.location.hash.split('?')[1]) 
     : new URLSearchParams();
 
-  const responseCode = params.vnp_ResponseCode || urlSearch.get('vnp_ResponseCode') || hashSearch.get('vnp_ResponseCode') || '';
   const txnRef = params.vnp_TxnRef || urlSearch.get('vnp_TxnRef') || hashSearch.get('vnp_TxnRef') || '';
-  const orderCode = params.order_code || urlSearch.get('order_code') || hashSearch.get('order_code') || '';
-  const orderId = params.order_id || urlSearch.get('order_id') || hashSearch.get('order_id') || '';
-  const bankCode = params.bank_code || urlSearch.get('vnp_BankCode') || hashSearch.get('vnp_BankCode') || '';
-  const rawAmount = params.amount || urlSearch.get('amount') || hashSearch.get('amount') || urlSearch.get('vnp_Amount') || '';
-  const parsedAmount = rawAmount ? (Number(rawAmount) > 100000000 ? Number(rawAmount) / 100 : Number(rawAmount)) : 0;
-  const rawMessage = params.message || urlSearch.get('message') || hashSearch.get('message') || '';
-
-  const isSuccess = responseCode === '00';
+  const isSuccess = transactionData?.status === 'success' && transactionData?.payment_status === 'paid';
+  const isFailed = ['failed', 'expired'].includes(transactionData?.status);
+  const needsReview = transactionData?.status === 'reconciliation_required';
+  const responseCode = transactionData?.vnp_response_code;
+  const displayOrderCode = transactionData?.order_code || '';
+  const displayAmount = Number(transactionData?.amount || 0);
+  const statusMessage = error || (needsReview
+    ? 'Hệ thống đã nhận xác nhận thanh toán nhưng đơn cần được đối soát. Vui lòng liên hệ hỗ trợ kèm mã giao dịch; không thanh toán lại.'
+    : isFailed ? (transactionData.status === 'expired' ? 'Phiên thanh toán đã hết hạn và hàng giữ chỗ đã được giải phóng. Nếu tài khoản đã bị trừ tiền, hãy liên hệ hỗ trợ trước khi đặt lại.' : getVNPayErrorMessage(responseCode))
+    : 'Đang chờ xác nhận từ cổng thanh toán. Bạn có thể kiểm tra lại; không cần thanh toán thêm lần nữa.');
 
   useEffect(() => {
-    // If success, refresh cart so the cart drawer and badge reflect 0 items
-    if (isSuccess) {
-      fetchCart();
-    }
+    if (isSuccess) fetchCart();
   }, [isSuccess, fetchCart]);
 
-  // Optional: fetch real-time transaction data from backend if txnRef exists
   useEffect(() => {
-    if (txnRef && !orderCode) {
-      setLoading(true);
-      paymentApi
-        .checkTransactionStatus(txnRef)
-        .then((res) => {
-          if (res.success && res.data) {
-            setTransactionData(res.data);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoading(false));
-    }
-  }, [txnRef, orderCode]);
-
-  const displayOrderCode = orderCode || transactionData?.order_code || (orderId ? `ORD-${orderId}` : '');
-  const displayAmount = parsedAmount || transactionData?.total_amount || transactionData?.amount || 0;
-
+    const controller = new AbortController();
+    let timer;
+    let checks = 0;
+    setLoading(true);
+    setError('');
+    setTransactionData(null);
+    const check = async () => {
+      try {
+        if (!txnRef) throw new Error('Thiếu mã giao dịch. Vui lòng xem đơn hàng của bạn hoặc liên hệ hỗ trợ.');
+        const res = await paymentApi.checkTransactionStatus(txnRef, { signal: controller.signal });
+        if (!res.success || !res.data) throw new Error('Không đọc được trạng thái giao dịch. Vui lòng kiểm tra lại.');
+        if (controller.signal.aborted) return;
+        setTransactionData(res.data);
+        if (res.data.status === 'pending' && ++checks < 6) timer = setTimeout(check, 5000);
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err.status === 401 ? 'Vui lòng đăng nhập vào tài khoản đã thanh toán để xem kết quả.' : (err.message || 'Không kết nối được máy chủ. Vui lòng kiểm tra lại.'));
+      } finally { if (!controller.signal.aborted) setLoading(false); }
+    };
+    void check();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [txnRef, attempt]);
   if (loading) {
     return (
       <Container maxWidth="sm" sx={{ py: 12, textAlign: 'center' }}>
@@ -186,7 +189,7 @@ export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3.5, lineHeight: 1.6 }}>
             {isSuccess
               ? 'Cảm ơn bạn! Đơn hàng của bạn đã được thanh toán an toàn qua cổng VNPAY và hệ thống đã tự động tạo đơn hàng.'
-              : getVNPayErrorMessage(responseCode, rawMessage)}
+              : statusMessage}
           </Typography>
 
           {/* Transaction Summary Card */}
@@ -240,7 +243,7 @@ export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
                   Phương thức:
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  VNPAY {bankCode ? `(${bankCode})` : 'Online'}
+                  VNPAY Online
                 </Typography>
               </Box>
 
@@ -262,7 +265,7 @@ export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
                   />
                 ) : (
                   <Chip
-                    label={responseCode === '24' ? 'Đã hủy' : 'Thất bại'}
+                    label={needsReview ? 'Cần đối soát' : isFailed ? 'Chưa thanh toán' : 'Chưa xác nhận'}
                     size="small"
                     sx={{
                       height: 22,
@@ -305,17 +308,17 @@ export const VNPayReturnPage = ({ params = {}, onNavigate }) => {
                   size="large"
                   glow
                   startIcon={<PaymentIcon />}
-                  onClick={() => onNavigate('checkout')}
+                  onClick={() => setAttempt((value) => value + 1)}
                 >
-                  Thử thanh toán lại
+                  Kiểm tra lại trạng thái
                 </AppButton>
                 <AppButton
                   variant="outline"
                   size="large"
                   startIcon={<ArrowBackIcon />}
-                  onClick={() => onNavigate('cart')}
+                  onClick={() => onNavigate('my-orders')}
                 >
-                  Quay lại giỏ hàng
+                  Xem đơn hàng của tôi
                 </AppButton>
               </>
             )}

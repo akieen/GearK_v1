@@ -90,7 +90,7 @@ async function addToCart(req, res, next) {
   try {
     const userId = parseId(req.user.user_id);
     let { variant_id, quantity = 1, product_id } = req.body;
-    const qty = parseInt(quantity, 10);
+    const qty = Number(quantity);
 
     // Fallback: If variant_id is not directly given but product_id is provided, pick default variant
     if (!variant_id && product_id) {
@@ -103,7 +103,7 @@ async function addToCart(req, res, next) {
       }
     }
 
-    if (!variant_id || isNaN(qty) || qty <= 0) {
+    if (!variant_id || !Number.isSafeInteger(qty) || qty <= 0 || qty > 2147483647) {
       return errorResponse(res, 'Vui lòng cung cấp mã phiên bản sản phẩm và số lượng hợp lệ', 400);
     }
 
@@ -111,10 +111,10 @@ async function addToCart(req, res, next) {
 
     const variant = await prisma.productVariant.findUnique({
       where: { variant_id: parsedVariantId },
-      select: { variant_id: true, product_id: true, stock: true, price: true, sale_price: true },
+      select: { variant_id: true, product_id: true, stock: true, price: true, sale_price: true, product: { select: { status: true } } },
     });
 
-    if (!variant) {
+    if (!variant || variant.product.status !== 'active') {
       return errorResponse(res, 'Phiên bản sản phẩm không tồn tại', 404);
     }
 
@@ -185,7 +185,8 @@ async function updateCartItem(req, res, next) {
       return errorResponse(res, 'Vui lòng cung cấp số lượng mới', 400);
     }
 
-    const qty = parseInt(quantity, 10);
+    const qty = Number(quantity);
+    if (!Number.isSafeInteger(qty) || qty < 0 || qty > 2147483647) return errorResponse(res, 'Số lượng không hợp lệ', 400);
     const cartId = await getOrCreateCartId(userId);
 
     // If quantity <= 0, remove item
@@ -206,12 +207,12 @@ async function updateCartItem(req, res, next) {
       },
       include: {
         variant: {
-          select: { stock: true },
+          select: { stock: true, product: { select: { status: true } } },
         },
       },
     });
 
-    if (!item) {
+    if (!item || item.variant.product.status !== 'active') {
       return errorResponse(res, 'Sản phẩm trong giỏ hàng không tồn tại', 404);
     }
 

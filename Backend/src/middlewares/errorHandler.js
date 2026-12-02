@@ -17,7 +17,7 @@ function errorHandler(err, req, res, next) {
   const requestedStatus = err.statusCode ?? err.status;
   const status = known?.[0] ?? (Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus <= 599 ? requestedStatus : 500);
   // Never log the error object: Prisma/SMTP/payment errors can contain secrets.
-  if (status >= 500) console.error('[API error]', { status });
+  if (status >= 500) console.error('[API error]', { status, request_id: req.requestId, type: err.name, code: /^[A-Z0-9_]{1,40}$/.test(err.code || '') ? err.code : undefined });
   const message = known?.[1] || (status >= 500 ? 'Lỗi hệ thống máy chủ, vui lòng thử lại sau' :
     err.type === 'entity.parse.failed' ? 'Nội dung JSON không hợp lệ' : err.message || 'Yêu cầu không hợp lệ');
   return res.status(status).json({ success: false, message });

@@ -265,11 +265,11 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
     }
   }, [activeTab, isStaff, fetchStats, fetchOrders, fetchProducts, fetchCategories, fetchBrands, fetchCoupons, categories.length, brands.length, products.length]);
 
-  const handleUpdateStatus = async (orderId, newStatus) => {
+  const handleUpdateStatus = async (orderId, newStatus, paymentStatus) => {
     try {
-      const res = await orderApi.updateOrderStatus(orderId, newStatus);
+      const res = await orderApi.updateOrderStatus(orderId, newStatus, paymentStatus);
       if (res.success) {
-        toast.success(`Đã cập nhật trạng thái đơn: ${getOrderStatusText(newStatus)?.label || newStatus}`);
+        toast.success(paymentStatus === 'paid' ? 'Đã ghi nhận thu tiền COD' : `Đã cập nhật trạng thái đơn: ${getOrderStatusText(newStatus)?.label || newStatus}`);
         fetchOrders();
         fetchStats();
       }

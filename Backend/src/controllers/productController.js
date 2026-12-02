@@ -31,7 +31,9 @@ async function getProducts(req, res, next) {
 
     const whereConditions = {};
 
-    if (status !== 'all') {
+    if (!['admin', 'staff'].includes(req.user?.role)) {
+      whereConditions.status = 'active';
+    } else if (status !== 'all') {
       whereConditions.status = status;
     }
 
@@ -207,7 +209,7 @@ async function getProductBySlug(req, res, next) {
       },
     });
 
-    if (!product) {
+    if (!product || (product.status !== 'active' && !['admin', 'staff'].includes(req.user?.role))) {
       return errorResponse(res, 'Không tìm thấy sản phẩm', 404);
     }
 
@@ -767,7 +769,7 @@ async function compareProducts(req, res, next) {
         : { slug: { in: rawSlugs } };
 
     const products = await prisma.product.findMany({
-      where: whereClause,
+      where: { ...whereClause, status: 'active' },
       include: {
         category: { select: { category_id: true, category_name: true, slug: true } },
         brand: { select: { brand_id: true, brand_name: true, slug: true } },

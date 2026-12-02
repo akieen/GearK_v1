@@ -7,8 +7,8 @@ export const paymentApi = {
       body: JSON.stringify(paymentData),
     }),
 
-  checkTransactionStatus: (txnRef) =>
-    request(`/payment/vnpay/check-status/${txnRef}`),
+  checkTransactionStatus: (txnRef, options = {}) =>
+    request(`/payment/vnpay/check-status/${encodeURIComponent(txnRef)}`, options),
 };
 
 export default paymentApi;

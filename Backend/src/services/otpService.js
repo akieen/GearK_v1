@@ -1,4 +1,4 @@
-const prisma = require('../config/prisma');
+const { randomInt, timingSafeEqual } = require('crypto');
 
 // Bộ nhớ tạm thời lưu mã OTP đăng ký: Map<email, { otp, expiresAt, full_name, password_hash, role } >
 const otpStore = new Map();
@@ -10,18 +10,39 @@ const resetPasswordOtpStore = new Map();
  * Sinh mã OTP ngẫu nhiên 6 chữ số
  */
 function generateOtpCode() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }
+
+function prepareSave(store, email) {
+  const now = Date.now();
+  for (const [key, record] of store) if (record.expiresAt <= now) store.delete(key);
+  const previous = store.get(email);
+  if (previous && now - previous.sentAt < 60000) throw Object.assign(new Error('Vui lòng chờ 60 giây trước khi gửi lại mã'), { status: 429 });
+  if (!previous && store.size >= 5000) throw Object.assign(new Error('Hệ thống đang bận, vui lòng thử lại sau'), { status: 429 });
+}
+function matchesOtp(record, input) {
+  if ((record.attempts || 0) >= 5) return false;
+  const value = String(input ?? '').trim();
+  const valid = /^\d{6}$/.test(value) && timingSafeEqual(Buffer.from(record.otp), Buffer.from(value));
+  if (!valid) record.attempts = (record.attempts || 0) + 1;
+  return valid;
+}
+const cleanupTimer = setInterval(() => {
+  for (const store of [otpStore, resetPasswordOtpStore]) for (const [key, record] of store) if (record.expiresAt <= Date.now()) store.delete(key);
+}, 60000);
+cleanupTimer.unref();
 
 /**
  * Lưu thông tin đăng ký và mã OTP tạm thời (hiệu lực 10 phút)
  */
 function saveRegistrationOtp({ email, full_name, password_hash, role = 'customer', phone = null }) {
   const cleanEmail = email.trim().toLowerCase();
+  prepareSave(otpStore, cleanEmail);
   const otp = generateOtpCode();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 phút
 
   otpStore.set(cleanEmail, {
+    sentAt: Date.now(), attempts: 0,
     otp,
     expiresAt,
     full_name: full_name.trim(),
@@ -38,10 +59,12 @@ function saveRegistrationOtp({ email, full_name, password_hash, role = 'customer
  */
 function savePasswordResetOtp({ email }) {
   const cleanEmail = email.trim().toLowerCase();
+  prepareSave(resetPasswordOtpStore, cleanEmail);
   const otp = generateOtpCode();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 phút
 
   resetPasswordOtpStore.set(cleanEmail, {
+    sentAt: Date.now(), attempts: 0,
     otp,
     expiresAt,
     email: cleanEmail,
@@ -53,7 +76,7 @@ function savePasswordResetOtp({ email }) {
 /**
  * Xác minh mã OTP đặt lại mật khẩu
  */
-function verifyPasswordResetOtp(email, inputOtp) {
+function verifyPasswordResetOtp(email, inputOtp, { consume = false } = {}) {
   const cleanEmail = email.trim().toLowerCase();
   const record = resetPasswordOtpStore.get(cleanEmail);
 
@@ -66,10 +89,11 @@ function verifyPasswordResetOtp(email, inputOtp) {
     return { valid: false, message: 'Mã OTP đã hết hạn, vui lòng yêu cầu gửi lại mã mới' };
   }
 
-  if (record.otp !== inputOtp.toString().trim()) {
+  if (!matchesOtp(record, inputOtp)) {
     return { valid: false, message: 'Mã OTP không chính xác, vui lòng thử lại' };
   }
 
+  if (consume) resetPasswordOtpStore.delete(cleanEmail);
   return { valid: true, data: { email: cleanEmail } };
 }
 
@@ -105,7 +129,7 @@ function verifyOtp(email, inputOtp) {
     return { valid: false, message: 'Mã OTP đã hết hạn, vui lòng gửi lại mã mới' };
   }
 
-  if (record.otp !== inputOtp.toString().trim()) {
+  if (!matchesOtp(record, inputOtp)) {
     return { valid: false, message: 'Mã OTP không chính xác, vui lòng thử lại' };
   }
 

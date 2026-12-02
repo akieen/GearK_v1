@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
 const { verifyToken, requireRoles } = require('../middlewares/auth');
+const { rateLimit } = require('../middlewares/rateLimit');
+router.use(['/register', '/verify-otp', '/resend-otp', '/login', '/google', '/forgot-password', '/verify-reset-otp', '/resend-reset-otp', '/reset-password'], rateLimit({ limit: 30, windowMs: 15 * 60000 }));
 
 router.post('/register', authController.register);
 router.post('/verify-otp', authController.verifyOtpAndRegister);

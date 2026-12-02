@@ -1,5 +1,10 @@
 const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
+const { changeStock } = require('../services/stockService');
+const { randomUUID } = require('crypto');
+const { runTransaction } = require('../services/transactionService');
+const { normalizeInventoryItems } = require('../services/inventoryValidation');
+const { invalidateCatalogCache } = require('../services/productCatalogCache');
 const { successResponse, errorResponse } = require('../utils/helpers');
 
 // [GET] /api/inventory (Lấy danh sách kho hàng & tồn kho biến thể)
@@ -296,13 +301,15 @@ async function importStock(req, res, next) {
     }
 
     const userId = req.user?.user_id ? parseId(req.user.user_id) : null;
-    let totalQty = 0;
-    let totalCost = 0;
+    if (!['purchase', 'return', 'adjustment'].includes(transaction_type)) return errorResponse(res, 'Loại nhập kho không hợp lệ', 400);
+    const normalizedItems = normalizeInventoryItems(rawItems, true);
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await runTransaction(prisma, async (tx) => {
+      let totalQty = 0;
+      let totalCost = 0;
       let purchaseOrderId = null;
       if (supplier_id) {
-        const pCode = `PO-${Date.now().toString().slice(-6)}`;
+        const pCode = `PO-${randomUUID()}`;
         const po = await tx.purchaseOrder.create({
           data: {
             supplier_id: parseId(supplier_id),
@@ -317,10 +324,10 @@ async function importStock(req, res, next) {
 
       const processedItems = [];
 
-      for (const item of rawItems) {
+      for (const item of normalizedItems) {
         const variant_id = item.variant_id ? parseId(item.variant_id) : null;
-        const parsedQty = parseInt(item.quantity, 10);
-        const parsedCost = parseFloat(item.unit_cost) || 0;
+        const parsedQty = Number(item.quantity);
+        const parsedCost = item.unit_cost;
 
         if (!variant_id || isNaN(parsedQty) || parsedQty <= 0) {
           throw new Error(`Số lượng nhập cho biến thể #${item.variant_id || 'chưa chọn'} phải lớn hơn 0`);
@@ -332,17 +339,10 @@ async function importStock(req, res, next) {
         });
 
         if (!variant) {
-          throw new Error(`Phiên bản sản phẩm #${item.variant_id} không tồn tại`);
+          throw Object.assign(new Error(`Phiên bản sản phẩm #${item.variant_id} không tồn tại`), { status: 404 });
         }
 
-        const currentStock = variant.stock;
-        const newStock = currentStock + parsedQty;
-
-        // 1. Update stock
-        await tx.productVariant.update({
-          where: { variant_id },
-          data: { stock: newStock },
-        });
+        const { before: currentStock, after: newStock } = await changeStock(tx, variant_id, parsedQty);
 
         // 2. Insert transaction
         const itemNote = note?.trim() || `Nhập kho ${parsedQty} sản phẩm`;
@@ -369,6 +369,7 @@ async function importStock(req, res, next) {
             },
           });
           totalCost += parsedQty * parsedCost;
+          if (totalCost >= 1e13) throw Object.assign(new Error('Tổng giá trị phiếu vượt giới hạn'), { status: 400 });
         }
 
         totalQty += parsedQty;
@@ -399,6 +400,7 @@ async function importStock(req, res, next) {
       };
     });
 
+    invalidateCatalogCache();
     return successResponse(
       res,
       result,
@@ -406,7 +408,7 @@ async function importStock(req, res, next) {
       201
     );
   } catch (error) {
-    return errorResponse(res, error.message || 'Lỗi nhập hàng vào kho', 400);
+    next(error);
   }
 }
 
@@ -427,16 +429,17 @@ async function exportStock(req, res, next) {
     }
 
     const validTypes = ['adjustment', 'damage', 'sale'];
-    const finalType = validTypes.includes(transaction_type) ? transaction_type : 'adjustment';
+    if (!validTypes.includes(transaction_type)) return errorResponse(res, 'Loại xuất kho không hợp lệ', 400);
+    const finalType = transaction_type;
+    const normalizedItems = normalizeInventoryItems(rawItems);
     const userId = req.user?.user_id ? parseId(req.user.user_id) : null;
-    let totalQty = 0;
-
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await runTransaction(prisma, async (tx) => {
+      let totalQty = 0;
       const processedItems = [];
 
-      for (const item of rawItems) {
+      for (const item of normalizedItems) {
         const variant_id = item.variant_id ? parseId(item.variant_id) : null;
-        const parsedQty = parseInt(item.quantity, 10);
+        const parsedQty = Number(item.quantity);
 
         if (!variant_id || isNaN(parsedQty) || parsedQty <= 0) {
           throw new Error(`Số lượng xuất cho biến thể #${item.variant_id || 'chưa chọn'} phải lớn hơn 0`);
@@ -448,23 +451,10 @@ async function exportStock(req, res, next) {
         });
 
         if (!variant) {
-          throw new Error(`Phiên bản sản phẩm #${item.variant_id} không tồn tại`);
+          throw Object.assign(new Error(`Phiên bản sản phẩm #${item.variant_id} không tồn tại`), { status: 404 });
         }
 
-        const currentStock = variant.stock;
-        if (currentStock < parsedQty) {
-          throw new Error(
-            `Mặt hàng "${variant.product.product_name} - ${variant.variant_name}" (SKU: ${variant.sku}) chỉ còn ${currentStock} chiếc trong kho, không đủ để xuất ${parsedQty} chiếc!`
-          );
-        }
-
-        const newStock = currentStock - parsedQty;
-
-        // 1. Update stock
-        await tx.productVariant.update({
-          where: { variant_id },
-          data: { stock: newStock },
-        });
+        const { before: currentStock, after: newStock } = await changeStock(tx, variant_id, -parsedQty);
 
         // 2. Insert transaction with negative delta
         const reasonText = reason || note || 'Xuất kho điều chỉnh';
@@ -502,6 +492,7 @@ async function exportStock(req, res, next) {
       };
     });
 
+    invalidateCatalogCache();
     return successResponse(
       res,
       result,
@@ -509,7 +500,7 @@ async function exportStock(req, res, next) {
       201
     );
   } catch (error) {
-    return errorResponse(res, error.message || 'Lỗi xuất kho', 400);
+    next(error);
   }
 }
 

@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 let transporter = null;
 
@@ -24,7 +25,7 @@ function getTransporter() {
       pass,
     },
     tls: {
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
     },
   });
 
@@ -52,19 +53,17 @@ async function sendMail({ to, subject, html, text }) {
     
     // Nếu chưa cấu hình mail password, chỉ log ra console để không crash luồng
     if (!process.env.MAIL_USERNAME || !process.env.MAIL_PASSWORD) {
-      console.log(`[MailService DEMO MODE] Sẽ gửi email tới ${to}:`);
-      console.log(`Tiêu đề: ${subject}`);
-      if (text) console.log(`Nội dung (text): ${text}`);
-      return { success: true, demo: true };
+      console.warn('[MailService] Delivery unavailable: SMTP not configured');
+      return { success: false, error: 'SMTP chưa được cấu hình' };
     }
 
     const info = await client.sendMail(mailOptions);
-    console.log(`[MailService] Đã gửi mail thành công tới ${to}: ${info.messageId}`);
+    console.log('[MailService] Message sent');
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error(`[MailService Error] Lỗi khi gửi mail tới ${to}:`, error.message);
+    console.error('[MailService] Delivery failed');
     // Không throw lỗi làm chết luồng chính của app, trả về success: false
-    return { success: false, error: error.message };
+    return { success: false, error: 'Không thể gửi email' };
   }
 }
 
@@ -72,7 +71,7 @@ async function sendMail({ to, subject, html, text }) {
  * Gửi email mã OTP xác thực đăng ký tài khoản
  */
 async function sendOtpMail({ to, fullName, otpCode, expiresInMinutes = 10 }) {
-  const subject = `[GearK] Mã OTP xác thực tài khoản: ${otpCode}`;
+  const subject = '[GearK] Xác thực tài khoản';
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #0f172a; padding: 24px; text-align: center;">
@@ -81,17 +80,17 @@ async function sendOtpMail({ to, fullName, otpCode, expiresInMinutes = 10 }) {
       </div>
 
       <div style="padding: 30px 24px;">
-        <p style="font-size: 15px; color: #1e293b; margin-top: 0;">Xin chào <strong>${fullName || 'Quý khách'}</strong>,</p>
+        <p style="font-size: 15px; color: #1e293b; margin-top: 0;">Xin chào <strong>${escapeHtml(fullName || 'Quý khách')}</strong>,</p>
         <p style="font-size: 14px; color: #475569; line-height: 1.6;">
           Cảm ơn bạn đã lựa chọn đăng ký tài khoản tại <strong>GearK</strong>. Để hoàn tất quy trình kích hoạt tài khoản của bạn, vui lòng sử dụng mã xác thực (OTP) bên dưới:
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
           <div style="display: inline-block; background-color: #f1f5f9; border: 2px dashed #0284c7; border-radius: 8px; padding: 14px 32px;">
-            <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #0284c7; font-family: 'Courier New', Courier, monospace;">${otpCode}</span>
+            <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #0284c7; font-family: 'Courier New', Courier, monospace;">${escapeHtml(otpCode)}</span>
           </div>
           <p style="font-size: 12px; color: #64748b; margin-top: 8px;">
-            (Mã OTP có hiệu lực trong vòng <strong>${expiresInMinutes} phút</strong>)
+            (Mã OTP có hiệu lực trong vòng <strong>${escapeHtml(expiresInMinutes)} phút</strong>)
           </p>
         </div>
 
@@ -118,7 +117,7 @@ async function sendOtpMail({ to, fullName, otpCode, expiresInMinutes = 10 }) {
  * Gửi email mã OTP khôi phục mật khẩu tài khoản
  */
 async function sendPasswordResetOtpMail({ to, fullName, otpCode, expiresInMinutes = 10 }) {
-  const subject = `[GearK] Mã OTP khôi phục mật khẩu: ${otpCode}`;
+  const subject = '[GearK] Khôi phục mật khẩu';
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
       <div style="background-color: #0f172a; padding: 24px; text-align: center;">
@@ -127,17 +126,17 @@ async function sendPasswordResetOtpMail({ to, fullName, otpCode, expiresInMinute
       </div>
 
       <div style="padding: 30px 24px;">
-        <p style="font-size: 15px; color: #1e293b; margin-top: 0;">Xin chào <strong>${fullName || 'Quý khách'}</strong>,</p>
+        <p style="font-size: 15px; color: #1e293b; margin-top: 0;">Xin chào <strong>${escapeHtml(fullName || 'Quý khách')}</strong>,</p>
         <p style="font-size: 14px; color: #475569; line-height: 1.6;">
-          Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>${to}</strong> tại <strong>GearK</strong>. Vui lòng sử dụng mã xác thực (OTP) bên dưới để thiết lập mật khẩu mới:
+          Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>${escapeHtml(to)}</strong> tại <strong>GearK</strong>. Vui lòng sử dụng mã xác thực (OTP) bên dưới để thiết lập mật khẩu mới:
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
           <div style="display: inline-block; background-color: #fef2f2; border: 2px dashed #e30019; border-radius: 8px; padding: 14px 32px;">
-            <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #e30019; font-family: 'Courier New', Courier, monospace;">${otpCode}</span>
+            <span style="font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #e30019; font-family: 'Courier New', Courier, monospace;">${escapeHtml(otpCode)}</span>
           </div>
           <p style="font-size: 12px; color: #64748b; margin-top: 8px;">
-            (Mã OTP có hiệu lực trong vòng <strong>${expiresInMinutes} phút</strong>)
+            (Mã OTP có hiệu lực trong vòng <strong>${escapeHtml(expiresInMinutes)} phút</strong>)
           </p>
         </div>
 
@@ -183,18 +182,18 @@ async function sendOrderSuccessMail({
   const itemsHtml = items
     .map((item) => {
       const warrantyInfo = item.warranty_months && item.warranty_months > 0
-        ? `<span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-top: 4px;">Bảo hành: ${item.warranty_months} tháng</span>`
+        ? `<span style="display: inline-block; background-color: #ecfdf5; color: #047857; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-top: 4px;">Bảo hành: ${escapeHtml(item.warranty_months)} tháng</span>`
         : `<span style="display: inline-block; background-color: #f1f5f9; color: #64748b; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-top: 4px;">Tiêu chuẩn</span>`;
 
       return `
         <tr style="border-bottom: 1px solid #f1f5f9;">
           <td style="padding: 12px 8px; vertical-align: top;">
-            <div style="font-weight: 600; color: #1e293b; font-size: 13.5px;">${item.product_name}</div>
-            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Phân loại: ${item.variant_name}</div>
+            <div style="font-weight: 600; color: #1e293b; font-size: 13.5px;">${escapeHtml(item.product_name)}</div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Phân loại: ${escapeHtml(item.variant_name)}</div>
             ${warrantyInfo}
           </td>
           <td style="padding: 12px 8px; text-align: center; vertical-align: top; font-size: 13px; color: #334155;">
-            ${item.quantity}
+            ${escapeHtml(item.quantity)}
           </td>
           <td style="padding: 12px 8px; text-align: right; vertical-align: top; font-size: 13px; color: #334155;">
             ${formatPrice(item.unit_price)}
@@ -217,7 +216,7 @@ async function sendOrderSuccessMail({
       <div style="padding: 24px;">
         <div style="background-color: #f0fdf4; border-left: 4px solid #22c55e; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px;">
           <p style="margin: 0; color: #166534; font-weight: 600; font-size: 15px;">
-            🎉 Đơn hàng #${orderCode} đã được tiếp nhận thành công!
+            🎉 Đơn hàng #${escapeHtml(orderCode)} đã được tiếp nhận thành công!
           </p>
           <p style="margin: 4px 0 0 0; color: #15803d; font-size: 13px;">
             Chúng tôi đang tiến hành đóng gói và giao đến bạn trong thời gian sớm nhất.
@@ -230,19 +229,19 @@ async function sendOrderSuccessMail({
         <table style="width: 100%; font-size: 13px; color: #334155; margin-bottom: 20px; line-height: 1.6;">
           <tr>
             <td style="width: 140px; color: #64748b;">Người nhận:</td>
-            <td><strong>${recipientName}</strong></td>
+            <td><strong>${escapeHtml(recipientName)}</strong></td>
           </tr>
           <tr>
             <td style="color: #64748b;">Số điện thoại:</td>
-            <td>${recipientPhone || 'Theo tài khoản'}</td>
+            <td>${escapeHtml(recipientPhone || 'Theo tài khoản')}</td>
           </tr>
           <tr>
             <td style="color: #64748b;">Địa chỉ giao hàng:</td>
-            <td>${shippingAddress || 'Địa chỉ mặc định'}</td>
+            <td>${escapeHtml(shippingAddress || 'Địa chỉ mặc định')}</td>
           </tr>
           <tr>
             <td style="color: #64748b;">Phương thức thanh toán:</td>
-            <td>${paymentMethod} (${paymentStatus === 'paid' ? '<span style="color:#16a34a; font-weight:bold;">Đã thanh toán</span>' : '<span style="color:#d97706; font-weight:bold;">Chưa thanh toán (COD)</span>'})</td>
+            <td>${escapeHtml(paymentMethod)} (${paymentStatus === 'paid' ? '<span style="color:#16a34a; font-weight:bold;">Đã thanh toán</span>' : '<span style="color:#d97706; font-weight:bold;">Chưa thanh toán (COD)</span>'})</td>
           </tr>
         </table>
 

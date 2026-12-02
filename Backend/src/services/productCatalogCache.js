@@ -4,6 +4,8 @@ const { normalizeVietnamese } = require('../utils/helpers');
 const CACHE_TTL_MS = 60 * 1000; // 60 giây
 let cachedCatalog = null;
 let cacheExpiresAt = 0;
+let generation = 0;
+let inFlight = null;
 
 function extractSpecsText(variants = []) {
   const parts = [];
@@ -133,6 +135,8 @@ async function refreshProductSearchText(productId) {
 }
 
 function invalidateCatalogCache() {
+  generation++;
+  inFlight = null;
   cachedCatalog = null;
   cacheExpiresAt = 0;
 }
@@ -142,7 +146,20 @@ async function getActiveProductsCatalog(forceRefresh = false) {
   if (!forceRefresh && cachedCatalog && now < cacheExpiresAt) {
     return cachedCatalog;
   }
+  if (inFlight) return inFlight;
+  const version = generation;
+  const pending = loadCatalog().then((catalog) => {
+    if (version === generation) {
+      cachedCatalog = catalog;
+      cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+    }
+    return catalog;
+  }).finally(() => { if (inFlight === pending) inFlight = null; });
+  inFlight = pending;
+  return pending;
+}
 
+async function loadCatalog() {
   const [products, soldStats] = await Promise.all([
     prisma.product.findMany({
       where: { status: 'active' },
@@ -263,9 +280,7 @@ async function getActiveProductsCatalog(forceRefresh = false) {
     };
   });
 
-  cachedCatalog = formatted;
-  cacheExpiresAt = now + CACHE_TTL_MS;
-  return cachedCatalog;
+  return formatted;
 }
 
 function stripInternalFields(product) {

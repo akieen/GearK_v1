@@ -1009,6 +1009,9 @@ async function resetPassword(req, res, next) {
     }
 
     // 3. Hash mật khẩu mới và cập nhật vào database
+    // Consume synchronously before any await so two resets cannot reuse this OTP.
+    const consumed = verifyPasswordResetOtp(cleanEmail, otp, { consume: true });
+    if (!consumed.valid) return errorResponse(res, consumed.message, 400);
     const salt = await bcrypt.genSalt(10);
     const password_hash = await bcrypt.hash(new_password, salt);
 

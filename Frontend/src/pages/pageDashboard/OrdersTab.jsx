@@ -15,6 +15,15 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 
 import AdminPagination from '../../components/common/AdminPagination';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+
+const NEXT_STATUS = { pending: ['confirmed', 'cancelled'], confirmed: ['processing', 'cancelled'], processing: ['shipping', 'cancelled'], shipping: ['completed'], completed: [], cancelled: [], refunded: [] };
+function allowedStatuses(order) {
+  return [order.order_status, ...(NEXT_STATUS[order.order_status] || []).filter((status) => {
+    if (status === 'cancelled') return ['unpaid', 'failed'].includes(order.payment_status);
+    return String(order.payment_method).toLowerCase() !== 'vnpay' || order.payment_status === 'paid';
+  })];
+}
 
 const ORDER_STATUS_OPTIONS = [
   { value: 'pending', label: 'Chờ xác nhận' },
@@ -37,6 +46,7 @@ export default function OrdersTab({
 }) {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [pendingChange, setPendingChange] = useState(null);
 
   const displayedOrders = useMemo(() => {
     return orderFilter ? orders.filter((ord) => ord.order_status === orderFilter) : orders;
@@ -60,6 +70,13 @@ export default function OrdersTab({
 
   return (
     <Box>
+      <ConfirmDialog
+        open={!!pendingChange}
+        title="Xác nhận cập nhật đơn hàng"
+        message={pendingChange?.paymentStatus === 'paid' ? 'Chỉ xác nhận khi bạn đã thực sự nhận đủ tiền COD cho đơn hàng này.' : pendingChange?.status === 'cancelled' ? 'Huỷ đơn sẽ hoàn kho và trả lượt sử dụng coupon. Bạn có muốn tiếp tục?' : 'Bạn đã kiểm tra và muốn cập nhật trạng thái đơn hàng này?'}
+        onClose={() => setPendingChange(null)}
+        onConfirm={() => handleUpdateStatus(pendingChange.id, pendingChange.status, pendingChange.paymentStatus)}
+      />
       <Paper elevation={0} sx={{ p: 1.5, mb: 2, borderRadius: 2, border: '1px solid #E5E7EB', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 1.5 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
           <Typography sx={{ fontWeight: 700, fontSize: 13 }}>Lọc theo trạng thái:</Typography>
@@ -117,12 +134,18 @@ export default function OrdersTab({
                     <TableCell sx={{ fontWeight: 800 }}>{formatPrice(ord.total_amount)}</TableCell>
                     <TableCell>
                       <Chip label={ord.payment_method ? ord.payment_method.toUpperCase() : 'COD'} size="small" sx={{ fontSize: 11, fontWeight: 700, bgcolor: '#F3F4F6', height: 22 }} />
+                      <Typography variant="caption" display="block">{ord.payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thu đủ tiền'}</Typography>
+                      {String(ord.payment_method).toLowerCase() === 'cod' && ['unpaid', 'failed'].includes(ord.payment_status) && !['cancelled', 'refunded'].includes(ord.order_status) && (
+                        <Button size="small" onClick={() => setPendingChange({ id: ord.order_id, status: ord.order_status, paymentStatus: 'paid' })}>Xác nhận đã thu tiền</Button>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Select
                         size="small"
                         value={ord.order_status}
-                        onChange={(e) => handleUpdateStatus(ord.order_id, e.target.value)}
+                        onChange={(e) => setPendingChange({ id: ord.order_id, status: e.target.value })}
+                        disabled={allowedStatuses(ord).length <= 1}
+                        inputProps={{ 'aria-label': `Trạng thái đơn ${ord.order_code}` }}
                         sx={{
                           fontSize: 12,
                           fontWeight: 700,
@@ -132,7 +155,7 @@ export default function OrdersTab({
                           '& .MuiOutlinedInput-notchedOutline': { borderColor: `${statusInfo.color}40` },
                         }}
                       >
-                        {ORDER_STATUS_OPTIONS.map((opt) => (
+                        {ORDER_STATUS_OPTIONS.filter((opt) => allowedStatuses(ord).includes(opt.value)).map((opt) => (
                           <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 12.5 }}>{opt.label}</MenuItem>
                         ))}
                       </Select>

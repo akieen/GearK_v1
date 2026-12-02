@@ -10,6 +10,7 @@ const PORT = process.env.PORT || 5000;
 async function startServer() {
   // Test MySQL connection before listening
   const isDbConnected = await testConnection();
+  const stopReservations = require('./services/paymentReservationWorker').startPaymentReservationWorker();
 
   const server = app.listen(PORT, () => {
     console.log('====================================================');
@@ -28,6 +29,7 @@ async function startServer() {
 
   // Graceful shutdown
   const shutdown = () => {
+    stopReservations();
     console.log('\n🛑 Đang dừng server GearK Backend...');
     server.close(() => {
       console.log('✅ Server đã dừng thành công.');

@@ -21,7 +21,77 @@ function response() {
   return { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
 const noNext = (err) => { if (err) throw err; };
+test('stock writes reject contention and report the stock returned after the write', async () => {
+  const { changeStock } = require('../src/services/stockService');
+  let state = 3;
+  const tx = { productVariant: {
+    updateMany: async ({ where, data }) => {
+      if (where.stock.gte !== undefined && state < where.stock.gte) return { count: 0 };
+      if (where.stock.lte !== undefined && state > where.stock.lte) return { count: 0 };
+      state += data.stock.increment;
+      return { count: 1 };
+    },
+    findUnique: async () => ({ stock: state }),
+  } };
+  assert.deepEqual(await changeStock(tx, 1n, -2), { before: 3, after: 1 });
+  await assert.rejects(changeStock(tx, 1n, -2), { status: 409 });
+  assert.equal(state, 1);
+  assert.deepEqual(await changeStock(tx, 1n, 5), { before: 1, after: 6 });
+  for (const delta of [0, 1.5, Infinity, NaN]) await assert.rejects(changeStock(tx, 1n, delta), { status: 400 });
+  state = 2147483647;
+  await assert.rejects(changeStock(tx, 1n, 1), { status: 409 });
+});
 const activeUser = { user_id: 1n, email: 'customer@example.test', full_name: 'Customer', role: 'customer', status: 'active', password_hash: 'test-hash' };
+
+test('OTP locks after five failures, throttles resend and consumes reset codes once', () => {
+  const otp = require('../src/services/otpService');
+  const registration = otp.saveRegistrationOtp({ email: 'otp-audit@example.test', full_name: 'Audit', password_hash: 'test' });
+  assert.match(registration.otp, /^\d{6}$/);
+  assert.throws(() => otp.saveRegistrationOtp({ email: 'otp-audit@example.test', full_name: 'Audit', password_hash: 'test' }), { status: 429 });
+  for (let i = 0; i < 5; i++) assert.equal(otp.verifyOtp('otp-audit@example.test', 'wrong').valid, false);
+  assert.equal(otp.verifyOtp('otp-audit@example.test', registration.otp).valid, false);
+  const reset = otp.savePasswordResetOtp({ email: 'reset-audit@example.test' });
+  assert.equal(otp.verifyPasswordResetOtp('reset-audit@example.test', reset.otp).valid, true);
+  assert.equal(otp.verifyPasswordResetOtp('reset-audit@example.test', reset.otp, { consume: true }).valid, true);
+  assert.equal(otp.verifyPasswordResetOtp('reset-audit@example.test', reset.otp, { consume: true }).valid, false);
+});
+test('CORS allowlist is independent from payment return URL and rejects paths', () => {
+  const { corsOptions } = require('../src/middlewares/security');
+  const options = corsOptions('https://shop.example.test/');
+  options.origin('https://shop.example.test', (error, allowed) => { assert.equal(error, null); assert.equal(allowed, true); });
+  options.origin('https://evil.example.test', (error) => assert.equal(error.status, 403));
+  assert.throws(() => corsOptions('https://shop.example.test/vnpay_return'));
+});
+test('rate limiter rejects bursts and releases expired buckets', () => {
+  let now = 0;
+  let passed = 0;
+  const limiter = require('../src/middlewares/rateLimit').rateLimit({ limit: 2, windowMs: 1000, clock: () => now });
+  const res = { ...response(), setHeader() {} };
+  const req = { ip: '127.0.0.1' };
+  limiter(req, res, () => passed++); limiter(req, res, () => passed++); limiter(req, res, () => passed++);
+  assert.equal(passed, 2); assert.equal(res.statusCode, 429);
+  now = 1001; limiter(req, res, () => passed++); assert.equal(passed, 3);
+});
+test('inventory consolidates duplicate variants and rejects invalid cost/type quantities', () => {
+  const { normalizeInventoryItems } = require('../src/services/inventoryValidation');
+  assert.deepEqual(normalizeInventoryItems([{ variant_id: 1, quantity: 2, unit_cost: 0.29 }, { variant_id: 1, quantity: 3, unit_cost: 0.29 }], true), [{ variant_id: 1n, quantity: 5, unit_cost: 0.29 }]);
+  for (const item of [{ quantity: 1.5 }, { quantity: 1, unit_cost: -1 }, { quantity: 1, unit_cost: 'abc' }]) assert.throws(() => normalizeInventoryItems([{ variant_id: 1, ...item }], true), { status: 400 });
+});
+test('mail validates TLS, escapes untrusted HTML and keeps OTP out of subject', async () => {
+  const original = { user: process.env.MAIL_USERNAME, pass: process.env.MAIL_PASSWORD };
+  process.env.MAIL_USERNAME = 'audit@example.test'; process.env.MAIL_PASSWORD = 'test';
+  let options, sent;
+  const mail = load('services/mailService.js', { nodemailer: { createTransport: (value) => { options = value; return { sendMail: async (payload) => { sent = payload; return { messageId: 'test' }; } }; } } });
+  try {
+    await mail.sendOtpMail({ to: 'audit@example.test', fullName: '<img src=x onerror=alert(1)>', otpCode: '123456' });
+    assert.equal(options.tls.rejectUnauthorized, true);
+    assert.ok(!sent.subject.includes('123456'));
+    assert.ok(!sent.html.includes('<img src=x'));
+    assert.ok(sent.html.includes('&lt;img'));
+  } finally {
+    for (const [key, value] of [['MAIL_USERNAME', original.user], ['MAIL_PASSWORD', original.pass]]) if (value === undefined) delete process.env[key]; else process.env[key] = value;
+  }
+});
 
 test('JWT rejects missing/default secrets; binds session to password and role', () => {
   const { getJwtSecret, generateToken, matchesSession } = require('../src/config/auth');
@@ -220,16 +290,17 @@ test('malformed IDs are 400; large valid IDs retain precision', () => {
   assert.equal(parseId('9007199254740993'), 9007199254740993n);
 });
 
-test('create payment never trusts the client transaction reference or overwrites a transaction', async () => {
+test('create payment uses server total and never trusts client transaction reference', async () => {
   const original = { ...process.env };
   process.env.VNP_TMN_CODE = 'test-merchant';
   process.env.VNP_HASH_SECRET = 'test-payment-secret';
   process.env.VNP_URL = 'https://sandbox.example.test/pay';
   process.env.VNP_RETURN_URL = 'https://api.example.test/return';
   let saved;
-  const controller = load('controllers/paymentController.js', {
-    '../config/prisma': { vNPayTransaction: { create: async ({ data }) => { saved = data; } } },
-    './orderController': {}, '../services/mailService': {},
+  const controller = load('controllers/vnpayController.js', {
+    '../config/prisma': { $transaction: async (fn) => fn({ vNPayTransaction: { create: async ({ data }) => { saved = data; } } }) },
+    './orderController': { executeOrderCreation: async () => ({ order_id: 9n, order_code: 'TEST', total_amount: 23000 }) },
+    '../services/productCatalogCache': { invalidateCatalogCache() {} },
   });
   try {
     const res = response();
@@ -238,6 +309,9 @@ test('create payment never trusts the client transaction reference or overwrites
     assert.notEqual(saved.txn_ref, 'victim-reference');
     assert.equal(saved.user_id, 1n);
     assert.match(saved.txn_ref, /^[a-f0-9]{32}$/);
+    assert.equal(saved.amount, 23000);
+    assert.equal(saved.order_id, 9n);
+    assert.equal(new URL(res.body.payment_url).searchParams.get('vnp_Amount'), '2300000');
   } finally {
     for (const key of ['VNP_TMN_CODE', 'VNP_HASH_SECRET', 'VNP_URL', 'VNP_RETURN_URL', 'TZ']) {
       if (original[key] === undefined) delete process.env[key]; else process.env[key] = original[key];
