@@ -11,6 +11,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { CompareFloatingBar } from './components/compare/CompareFloatingBar';
 import { GearAdvisorChatbot } from './components/chat/GearAdvisorChatbot';
+import { SystemNoticeModal } from './components/common/SystemNoticeModal';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
 // Eagerly load HomePage for instant First Contentful Paint; lazy-load secondary & heavy Admin bundles
@@ -343,6 +344,7 @@ function AppContent() {
       <CartDrawer onNavigate={navigate} />
       <AuthModal />
       <ToastContainer />
+      <SystemNoticeModal />
     </>
   );
 }
