@@ -14,7 +14,7 @@ app.set('etag', false);
 
 // CORS allowlist. Keep same-origin requests working when Nginx serves the SPA
 // and only allow explicitly configured frontend origins for cross-origin calls.
-const configuredCorsOrigins = (process.env.CORS_ORIGINS || process.env.URL_FRONTEND || '')
+const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
