@@ -43,6 +43,26 @@ router.get('/health', async (req, res) => {
 // Direct VNPay Return Endpoint matching VNP_RETURN_URL
 router.get('/vnpay_return', paymentController.vnpayReturn);
 
+// System status notice endpoint (server-side proxy to avoid browser CORS)
+router.get('/system-notice', async (req, res) => {
+  try {
+    const response = await fetch('https://api.blogcuavinh.id.vn/troll', {
+      method: 'GET',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      return res.json({ status: false, message: '' });
+    }
+    const data = await response.json();
+    return res.json({
+      status: data?.status === true,
+      message: typeof data?.message === 'string' ? data.message : '',
+    });
+  } catch {
+    return res.json({ status: false, message: '' });
+  }
+});
+
 // Mount modules
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);
