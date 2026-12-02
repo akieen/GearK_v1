@@ -4,7 +4,7 @@
   "description": "Backend REST API cho GearK E-commerce kết nối MySQL localhost:3306",
   "main": "src/server.js",
   "scripts": {
-    "test:audit": "node --test test/audit-security.test.js",
+    "test:audit": "node --test test/audit-security.test.js test/order-status.test.js test/vnpay.test.js",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seeds/seedData.js",

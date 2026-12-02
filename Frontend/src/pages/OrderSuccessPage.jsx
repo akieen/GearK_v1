@@ -19,22 +19,25 @@ import { formatPrice, formatDate, getOrderStatusText } from '../utils/formatters
 import { AppButton } from '../components/ui/AppButton';
 
 export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
-  const code = orderData?.order_code || orderCode || 'ORD-2026';
+  const code = orderData?.order_code || orderCode || '';
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [order, setOrder] = useState(orderData || null);
   const [loading, setLoading] = useState(!orderData);
 
   useEffect(() => {
     let isMounted = true;
     const fetchDetail = async () => {
-      if (!code) return;
+      if (!code) { setError('Thiếu mã đơn hàng. Vui lòng mở danh sách đơn hàng của bạn.'); setLoading(false); return; }
       try {
         setLoading(true);
+        setError('');
         const res = await orderApi.getOrderDetail(code);
         if (isMounted && res.success && res.data) {
           setOrder(res.data);
-        }
+        } else if (isMounted) setError('Không đọc được thông tin đơn hàng. Vui lòng thử lại.');
       } catch (err) {
-        console.warn('Lỗi lấy chi tiết đơn hàng:', err.message);
+        if (isMounted) setError(err.message || 'Không tải được đơn hàng. Vui lòng thử lại.');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -42,7 +45,7 @@ export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
 
     fetchDetail();
     return () => { isMounted = false; };
-  }, [code]);
+  }, [code, attempt]);
 
   const activeOrder = order || orderData;
   const currentStatus = activeOrder?.order_status || 'pending';
@@ -86,6 +89,12 @@ export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
                 Đang tải chi tiết đơn hàng #{code}...
               </Typography>
             </Box>
+          ) : error || !activeOrder ? (
+            <Stack spacing={2} alignItems="center" role="alert">
+              <Typography>{error || 'Không tìm thấy đơn hàng.'}</Typography>
+              <AppButton onClick={() => setAttempt((value) => value + 1)}>Thử lại</AppButton>
+              <AppButton variant="outline" onClick={() => onNavigate('my-orders')}>Xem đơn hàng của tôi</AppButton>
+            </Stack>
           ) : (
             <>
               {/* Status Header Icon */}

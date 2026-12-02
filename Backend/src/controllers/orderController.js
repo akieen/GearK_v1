@@ -1,6 +1,8 @@
 const { validatePrices, validateCouponValues } = require('../utils/commerceValidation');
 const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
+const { changeStock } = require('../services/stockService');
+const { runTransaction } = require('../services/transactionService');
 const { generateOrderCode, successResponse, errorResponse, validatePhone } = require('../utils/helpers');
 const { sendOrderSuccessMail } = require('../services/mailService');
 const { trackEvent } = require('../services/personalizationService');
@@ -20,6 +22,7 @@ async function executeOrderCreation(tx, {
   payment_status = 'unpaid',
   paid_at = null,
   order_status = null,
+  clearCart = true,
 }) {
   const parsedUserId = parseId(userId);
 
@@ -32,7 +35,7 @@ async function executeOrderCreation(tx, {
     if (!address) throw Object.assign(new Error('Địa chỉ không tồn tại'), { status: 404 });
   }
   if (!finalAddressId) {
-    if (!recipient_name || !recipient_phone || !street_address) {
+    if (typeof recipient_name !== 'string' || !recipient_name.trim() || typeof recipient_phone !== 'string' || !recipient_phone.trim() || typeof street_address !== 'string' || !street_address.trim()) {
       const err = new Error('Vui lòng cung cấp địa chỉ nhận hàng (address_id hoặc thông tin người nhận)');
       err.status = 400;
       throw err;
@@ -46,37 +49,7 @@ async function executeOrderCreation(tx, {
       throw err;
     }
 
-    // Kiểm tra số điện thoại không thuộc tài khoản khác
-    const otherUser = await tx.user.findFirst({
-      where: {
-        phone: cleanPhone,
-        user_id: { not: parsedUserId },
-      },
-    });
-    if (otherUser) {
-      const err = new Error('Số điện thoại này đã được tài khoản khác sử dụng');
-      err.status = 409;
-      throw err;
-    }
-
-    // Đảm bảo 1 user chỉ dùng 1 số điện thoại duy nhất
-    const currentUser = await tx.user.findUnique({
-      where: { user_id: parsedUserId },
-    });
-    if (currentUser?.phone) {
-      if (currentUser.phone !== cleanPhone) {
-        const err = new Error(
-          `Mỗi tài khoản chỉ được sử dụng 1 số điện thoại duy nhất (${currentUser.phone}). Vui lòng dùng đúng số điện thoại của bạn!`
-        );
-        err.status = 400;
-        throw err;
-      }
-    } else {
-      await tx.user.update({
-        where: { user_id: parsedUserId },
-        data: { phone: cleanPhone },
-      });
-    }
+    // Recipient phone is independent from the account phone.
 
     const newAddr = await tx.address.create({
       data: {
@@ -117,8 +90,10 @@ async function executeOrderCreation(tx, {
   const itemMap = new Map();
   for (const item of orderItemsData) {
     const vId = item.variant_id ? parseId(item.variant_id) : null;
-    const qty = Number(item.quantity) || 1;
-    if (!vId || qty <= 0) continue;
+    const qty = Number(item.quantity);
+    if (!vId || !Number.isSafeInteger(qty) || qty <= 0 || qty > 2147483647) {
+      throw Object.assign(new Error('Số lượng sản phẩm không hợp lệ'), { status: 400 });
+    }
     const vIdKey = vId.toString();
     itemMap.set(vIdKey, { variant_id: vId, quantity: (itemMap.get(vIdKey)?.quantity || 0) + qty });
   }
@@ -133,15 +108,16 @@ async function executeOrderCreation(tx, {
   let subtotal = 0;
   const itemsToInsert = [];
 
-  for (const { variant_id, quantity } of itemMap.values()) {
+  for (const { variant_id, quantity } of [...itemMap.values()].sort((a, b) => String(a.variant_id).localeCompare(String(b.variant_id)))) {
+    if (quantity > 2147483647) throw Object.assign(new Error('Số lượng sản phẩm vượt giới hạn'), { status: 400 });
     const variant = await tx.productVariant.findUnique({
       where: { variant_id },
       include: {
-        product: { select: { product_name: true } },
+        product: { select: { product_name: true, status: true } },
       },
     });
 
-    if (!variant) {
+    if (!variant || variant.product.status !== 'active') {
       const err = new Error(`Sản phẩm với mã phiên bản ${variant_id} không tồn tại`);
       err.status = 404;
       throw err;
@@ -223,10 +199,20 @@ async function executeOrderCreation(tx, {
         discountAmount = Number(cp.discount_value);
       }
       discountAmount = Math.min(discountAmount, subtotal);
+      if (discountAmount > 0) {
+        const claimed = await tx.coupon.updateMany({
+          where: { coupon_id: cp.coupon_id, used_count: cp.used_count, usage_limit: cp.usage_limit,
+            discount_type: cp.discount_type, discount_value: cp.discount_value,
+            start_date: cp.start_date, end_date: cp.end_date },
+          data: { used_count: { increment: 1 } },
+        });
+        if (claimed.count !== 1) throw Object.assign(new Error('Mã giảm giá vừa thay đổi, vui lòng thử lại'), { status: 409 });
+      }
     }
   }
 
-  const totalAmount = Math.max(0, subtotal - discountAmount);
+  const totalAmount = Math.round(Math.max(0, subtotal - discountAmount) * 100) / 100;
+  if (!Number.isFinite(totalAmount) || totalAmount >= 1e13) throw Object.assign(new Error('Tổng tiền vượt giới hạn'), { status: 400 });
   const orderCode = generateOrderCode();
   const finalOrderStatus = order_status || (payment_status === 'paid' ? 'confirmed' : 'pending');
 
@@ -259,11 +245,7 @@ async function executeOrderCreation(tx, {
     });
 
     // Deduct stock
-    const newStock = it.current_stock - it.quantity;
-    await tx.productVariant.update({
-      where: { variant_id: it.variant_id },
-      data: { stock: newStock },
-    });
+    const { after: newStock } = await changeStock(tx, it.variant_id, -it.quantity);
 
     // Record inventory transaction
     await tx.inventoryTransaction.create({
@@ -287,10 +269,6 @@ async function executeOrderCreation(tx, {
       },
     });
 
-    await tx.coupon.update({
-      where: { coupon_id: appliedCouponId },
-      data: { used_count: { increment: 1 } },
-    });
   }
 
   // 8. Insert status history
@@ -319,9 +297,9 @@ async function executeOrderCreation(tx, {
   const userCart = await tx.cart.findUnique({
     where: { user_id: parsedUserId },
   });
-  if (userCart) {
+  if (userCart && clearCart) {
     await tx.cartItem.deleteMany({
-      where: { cart_id: userCart.cart_id },
+      where: { cart_id: userCart.cart_id, variant_id: { in: itemsToInsert.map((item) => item.variant_id) } },
     });
   }
 
@@ -351,7 +329,8 @@ async function executeOrderCreation(tx, {
 // [POST] /api/orders
 async function createOrder(req, res, next) {
   try {
-    const orderData = await prisma.$transaction(async (tx) => {
+    if (String(req.body.payment_method || 'COD').toLowerCase() !== 'cod') return errorResponse(res, 'Vui lòng thanh toán online qua endpoint VNPay', 400);
+    const orderData = await runTransaction(prisma, async (tx) => {
       return executeOrderCreation(tx, {
         userId: req.user.user_id,
         address_id: req.body.address_id,
@@ -680,144 +659,30 @@ async function getAllOrders(req, res, next) {
   }
 }
 
-// [PUT] /api/orders/:id/status (Admin / Staff only)
+// Admin/staff status changes and customer cancellation share one transaction path.
 async function updateOrderStatus(req, res, next) {
   try {
-    const orderId = parseId(req.params.id);
-    const targetOrderStatus = req.body.order_status || req.body.status;
-    const targetPaymentStatus = req.body.payment_status;
-    const changedBy = parseId(req.user.user_id);
-
-    const oldOrder = await prisma.order.findUnique({
-      where: { order_id: orderId },
-      include: { items: true },
-    });
-
-    if (!oldOrder) {
-      return errorResponse(res, 'Đơn hàng không tồn tại', 404);
-    }
-
-    await prisma.$transaction(async (tx) => {
-      if (targetOrderStatus && targetOrderStatus !== oldOrder.order_status) {
-        await tx.order.update({
-          where: { order_id: orderId },
-          data: { order_status: targetOrderStatus },
-        });
-
-        // Record status history
-        await tx.orderStatusHistory.create({
-          data: {
-            order_id: orderId,
-            changed_by: changedBy,
-            old_status: oldOrder.order_status,
-            new_status: targetOrderStatus,
-          },
-        });
-
-        // If cancelled, restore variant inventory
-        if (targetOrderStatus === 'cancelled' && oldOrder.order_status !== 'cancelled') {
-          for (const item of oldOrder.items) {
-            if (item.variant_id) {
-              await tx.productVariant.update({
-                where: { variant_id: item.variant_id },
-                data: { stock: { increment: item.quantity } },
-              });
-            }
-          }
-        }
-
-        // If completed, automatically mark payment as paid if unpaid
-        if (targetOrderStatus === 'completed' && oldOrder.payment_status !== 'paid') {
-          await tx.order.update({
-            where: { order_id: orderId },
-            data: { payment_status: 'paid' },
-          });
-
-          await tx.payment.updateMany({
-            where: { order_id: orderId },
-            data: {
-              payment_status: 'success',
-              paid_at: new Date(),
-            },
-          });
-        }
-      }
-
-      if (targetPaymentStatus && targetPaymentStatus !== oldOrder.payment_status) {
-        await tx.order.update({
-          where: { order_id: orderId },
-          data: { payment_status: targetPaymentStatus },
-        });
-
-        if (targetPaymentStatus === 'paid') {
-          await tx.payment.updateMany({
-            where: { order_id: orderId },
-            data: {
-              payment_status: 'success',
-              paid_at: new Date(),
-            },
-          });
-        }
-      }
-    });
-
+    const { transitionOrder } = require('../services/orderStatusService');
+    await runTransaction(prisma, (tx) => transitionOrder(tx, {
+      orderId: parseId(req.params.id), actorId: parseId(req.user.user_id),
+      orderStatus: req.body.order_status ?? req.body.status,
+      paymentStatus: req.body.payment_status,
+    }));
+    invalidateCatalogCache();
     return successResponse(res, null, 'Cập nhật trạng thái đơn hàng thành công');
-  } catch (error) {
-    next(error);
-  }
+  } catch (error) { next(error); }
 }
 
-// [PUT] /api/orders/:id/cancel (Khách hàng tự hủy đơn khi đơn còn ở trạng thái pending)
 async function cancelOrder(req, res, next) {
   try {
-    const orderId = parseId(req.params.id);
-    const userId = parseId(req.user.user_id);
-
-    const order = await prisma.order.findFirst({
-      where: {
-        order_id: orderId,
-        user_id: userId,
-      },
-      include: { items: true },
-    });
-
-    if (!order) {
-      return errorResponse(res, 'Không tìm thấy đơn hàng của bạn', 404);
-    }
-
-    if (order.order_status !== 'pending') {
-      return errorResponse(res, 'Chỉ có thể hủy đơn hàng đang ở trạng thái "Chờ xác nhận"', 400);
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.order.update({
-        where: { order_id: orderId },
-        data: { order_status: 'cancelled' },
-      });
-
-      await tx.orderStatusHistory.create({
-        data: {
-          order_id: orderId,
-          changed_by: userId,
-          old_status: order.order_status,
-          new_status: 'cancelled',
-        },
-      });
-
-      for (const item of order.items) {
-        if (item.variant_id) {
-          await tx.productVariant.update({
-            where: { variant_id: item.variant_id },
-            data: { stock: { increment: item.quantity } },
-          });
-        }
-      }
-    });
-
+    const { transitionOrder } = require('../services/orderStatusService');
+    await runTransaction(prisma, (tx) => transitionOrder(tx, {
+      orderId: parseId(req.params.id), actorId: parseId(req.user.user_id),
+      customer: true, orderStatus: 'cancelled',
+    }));
+    invalidateCatalogCache();
     return successResponse(res, null, 'Hủy đơn hàng thành công');
-  } catch (error) {
-    next(error);
-  }
+  } catch (error) { next(error); }
 }
 
 module.exports = {

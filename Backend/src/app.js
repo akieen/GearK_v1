@@ -8,30 +8,22 @@ const routes = require('./routes');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
+const { securityHeaders, corsOptions } = require('./middlewares/security');
+app.disable('x-powered-by');
+// Explicit trusted proxy addresses/subnets only. Never blindly trust forwarded IPs.
+if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY.split(',').map((v) => v.trim()));
+app.use(securityHeaders);
 
 // Tắt hoàn toàn ETag để ngăn Express tự động trả về 304 Not Modified
 app.set('etag', false);
 
-// CORS allowlist. Keep same-origin requests working when Nginx serves the SPA
-// and only allow explicitly configured frontend origins for cross-origin calls.
-const configuredCorsOrigins = (process.env.CORS_ORIGINS || '')
-  .split(',')
-  .map((origin) => origin.trim().replace(/\/$/, ''))
-  .filter(Boolean);
-
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || configuredCorsOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('CORS origin is not allowed'));
-  },
-  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Guest-Id'],
-  credentials: false,
-  optionsSuccessStatus: 204,
-}));
+// Every browser Origin must be listed, including same-origin/proxy deployments.
+app.use(cors(corsOptions(process.env.CORS_ORIGINS)));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(morgan('dev'));
+morgan.token('safe-path', (req) => req.path);
+morgan.token('request-id', (req) => req.requestId);
+app.use(morgan(':request-id :method :safe-path :status :response-time ms'));
 
 // Vô hiệu hóa cache cho toàn bộ API để mọi request GET luôn trả về 200 OK với dữ liệu mới nhất
 app.use('/api', (req, res, next) => {

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const { pool } = require('../config/db');
+const prisma = require('../config/prisma');
 const authRoutes = require('./authRoutes');
 const categoryRoutes = require('./categoryRoutes');
 const brandRoutes = require('./brandRoutes');
@@ -26,21 +26,16 @@ const paymentController = require('../controllers/paymentController');
 // API Health Check & Database connection status
 router.get('/health', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT 1 + 1 AS result');
+    await prisma.$queryRaw`SELECT 1`;
     res.json({
       success: true,
       status: 'UP',
-      database: 'Connected',
-      database_name: process.env.DB_NAME || 'geark_db',
-      db_port: process.env.DB_PORT || 3306,
       timestamp: new Date().toISOString()
     });
   } catch (error) {
     res.status(500).json({
       success: false,
       status: 'DOWN',
-      database: 'Disconnected',
-      error: error.message
     });
   }
 });

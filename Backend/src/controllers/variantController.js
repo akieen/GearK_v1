@@ -2,7 +2,7 @@ const { validatePrices } = require('../utils/commerceValidation');
 const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { generateSku, successResponse, errorResponse } = require('../utils/helpers');
-const { refreshProductSearchText } = require('../services/productCatalogCache');
+const { refreshProductSearchText, invalidateCatalogCache } = require('../services/productCatalogCache');
 
 // Helper to safely format specifications for MySQL JSON column
 function normalizeSpecifications(specifications) {
@@ -100,6 +100,7 @@ async function addVariant(req, res, next) {
       }
     }
 
+    invalidateCatalogCache();
     const createdImages = await prisma.variantImage.findMany({
       where: { variant_id: createdVariant.variant_id },
       orderBy: { sort_order: 'asc' },
@@ -161,6 +162,7 @@ async function updateVariant(req, res, next) {
       data: updateData,
     });
 
+    invalidateCatalogCache();
     refreshProductSearchText(existing.product_id).catch(() => {});
 
     return successResponse(res, null, 'Cập nhật phiên bản thành công');
