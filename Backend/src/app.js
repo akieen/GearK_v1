@@ -12,8 +12,23 @@ const app = express();
 // Tắt hoàn toàn ETag để ngăn Express tự động trả về 304 Not Modified
 app.set('etag', false);
 
-// Middlewares
-app.use(cors());
+// CORS allowlist. Keep same-origin requests working when Nginx serves the SPA
+// and only allow explicitly configured frontend origins for cross-origin calls.
+const configuredCorsOrigins = (process.env.CORS_ORIGINS || process.env.URL_FRONTEND || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || configuredCorsOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('CORS origin is not allowed'));
+  },
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Guest-Id'],
+  credentials: false,
+  optionsSuccessStatus: 204,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
