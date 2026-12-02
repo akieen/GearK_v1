@@ -15,6 +15,7 @@ const SETTING_KEYS = {
   GREETING: 'chatbot_greeting',
   MODEL: 'chatbot_model',
   API_KEY: 'chatbot_gemini_api_key',
+  DEMO_ACCOUNTS: 'demo_accounts_enabled',
 };
 
 const SETTINGS_TTL_MS = 15 * 1000;
@@ -73,6 +74,7 @@ async function loadRawChatbotSettings(forceRefresh = false) {
 
   // Mặc định là TẮT (false) nếu chưa được bật trong Admin
   const enabled = map[SETTING_KEYS.ENABLED] === 'true';
+  const demoAccountsEnabled = map[SETTING_KEYS.DEMO_ACCOUNTS] === 'true';
   const botName = (map[SETTING_KEYS.BOT_NAME] || '').trim() || DEFAULT_BOT_NAME;
   const greeting = (map[SETTING_KEYS.GREETING] || '').trim() || DEFAULT_GREETING;
   const rawModel =
@@ -86,6 +88,7 @@ async function loadRawChatbotSettings(forceRefresh = false) {
 
   cachedSettings = {
     enabled,
+    demo_accounts_enabled: demoAccountsEnabled,
     bot_name: botName,
     greeting,
     model,
@@ -103,6 +106,7 @@ async function getChatbotPublicConfig() {
     enabled: s.enabled,
     bot_name: s.bot_name,
     greeting: s.greeting,
+    demo_accounts_enabled: s.demo_accounts_enabled,
   };
 }
 
@@ -118,6 +122,7 @@ async function getChatbotAdminSettings() {
     has_active_key: Boolean(s.effectiveApiKey),
     active_key_source: s.dbApiKey ? 'database' : s.envApiKey ? 'env' : 'none',
     masked_key: maskApiKey(s.effectiveApiKey),
+    demo_accounts_enabled: s.demo_accounts_enabled,
   };
 }
 
@@ -137,8 +142,13 @@ async function updateChatbotAdminSettings({
   greeting,
   model,
   gemini_api_key,
+  demo_accounts_enabled,
 }) {
   const updates = [];
+
+  if (typeof demo_accounts_enabled === 'boolean') {
+    updates.push(upsertSetting(SETTING_KEYS.DEMO_ACCOUNTS, demo_accounts_enabled ? 'true' : 'false'));
+  }
 
   if (typeof enabled === 'boolean') {
     updates.push(upsertSetting(SETTING_KEYS.ENABLED, enabled ? 'true' : 'false'));

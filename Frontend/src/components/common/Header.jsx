@@ -49,7 +49,7 @@ const priceFilters = [
 ];
 
 export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
-  const { user, isStaff, logout, openAuthModal, quickLogin } = useAuth();
+  const { user, isStaff, logout, openAuthModal, quickLogin, demoAccountsEnabled } = useAuth();
   const { cartCount, wishlistCount, setIsCartDrawerOpen } = useCart();
   const { compareCount } = useCompare();
 
@@ -269,7 +269,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             </Box>
 
             {/* Quick Demo Switcher */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            {demoAccountsEnabled && <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <Typography variant="caption" sx={{ color: '#9CA3AF', display: { xs: 'none', sm: 'inline' } }}>
                 1-Click Demo:
               </Typography>
@@ -315,7 +315,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
                   '&:hover': { backgroundColor: '#047857' },
                 }}
               />
-            </Box>
+            </Box>}
           </Box>
         </Container>
       </Box>

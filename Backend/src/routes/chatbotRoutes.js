@@ -5,6 +5,7 @@ const { optionalToken, verifyToken, requireRoles } = require('../middlewares/aut
 
 // Storefront endpoints
 router.get('/config', chatbotController.getConfig);
+router.get('/demo-accounts/status', chatbotController.getDemoAccountsStatus);
 router.post('/ask', optionalToken, chatbotController.askAdvisor);
 
 // Admin management endpoints (chỉ Admin mới được bật/tắt và cấu hình API)

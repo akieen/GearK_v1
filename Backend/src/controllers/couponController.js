@@ -1,3 +1,5 @@
+const { validateCouponValues } = require('../utils/commerceValidation');
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
 const { COMBO_COUPON_CODE, checkComboCouponEligibility } = require('../utils/comboHelper');
@@ -57,6 +59,7 @@ async function validateCoupon(req, res, next) {
       return errorResponse(res, 'Mã giảm giá không hợp lệ hoặc không tồn tại', 404);
     }
 
+    validateCouponValues(coupon.discount_type, coupon.discount_value, coupon.usage_limit);
     const now = new Date();
 
     // 1. Kiểm tra ngày bắt đầu hiệu lực
@@ -83,7 +86,7 @@ async function validateCoupon(req, res, next) {
         targetVariantIds = items.map((it) => it?.variant_id).filter(Boolean);
       } else if (req.user?.user_id) {
         const userCart = await prisma.cart.findFirst({
-          where: { user_id: BigInt(req.user.user_id) },
+          where: { user_id: parseId(req.user.user_id) },
           orderBy: { cart_id: 'desc' },
           include: { items: { select: { variant_id: true } } },
         });
@@ -97,6 +100,9 @@ async function validateCoupon(req, res, next) {
     }
 
     const subtotal = Number(total_amount);
+    if (!Number.isFinite(subtotal) || subtotal < 0) {
+      return errorResponse(res, 'Tổng tiền không hợp lệ', 400);
+    }
     let discountAmount = 0;
 
     if (coupon.discount_type === 'percent') {
@@ -148,8 +154,10 @@ async function createCoupon(req, res, next) {
     }
 
     const limitValue = (usage_limit !== undefined && usage_limit !== null && usage_limit !== '')
-      ? parseInt(usage_limit, 10)
+      ? Number(usage_limit)
       : null;
+
+    validateCouponValues(discount_type, discount_value, limitValue);
 
     const startDateVal = parseDateParam(start_date, false);
     const endDateVal = parseDateParam(end_date, true);
@@ -178,7 +186,7 @@ async function createCoupon(req, res, next) {
 // [PUT] /api/coupons/:id (Admin / Staff)
 async function updateCoupon(req, res, next) {
   try {
-    const couponId = BigInt(req.params.id);
+    const couponId = parseId(req.params.id);
     const { coupon_code, discount_type, discount_value, usage_limit, start_date, end_date } = req.body;
 
     const existing = await prisma.coupon.findUnique({
@@ -217,9 +225,9 @@ async function updateCoupon(req, res, next) {
 
     const type = discount_type || existing.discount_type;
     const val = discount_value !== undefined ? Number(discount_value) : existing.discount_value;
-    const limit = (usage_limit !== undefined && usage_limit !== null && usage_limit !== '')
-      ? parseInt(usage_limit, 10)
-      : null;
+    const limit = usage_limit === undefined ? existing.usage_limit
+      : usage_limit === null || usage_limit === '' ? null : Number(usage_limit);
+    validateCouponValues(type, val, limit);
 
     await prisma.coupon.update({
       where: { coupon_id: couponId },
@@ -242,7 +250,7 @@ async function updateCoupon(req, res, next) {
 // [POST] /api/coupons/:id/use (Internal - tăng used_count sau khi đặt hàng)
 async function incrementCouponUsage(couponId) {
   await prisma.coupon.update({
-    where: { coupon_id: BigInt(couponId) },
+    where: { coupon_id: parseId(couponId) },
     data: {
       used_count: {
         increment: 1,
@@ -254,7 +262,7 @@ async function incrementCouponUsage(couponId) {
 // [DELETE] /api/coupons/:id (Admin / Staff)
 async function deleteCoupon(req, res, next) {
   try {
-    const couponId = BigInt(req.params.id);
+    const couponId = parseId(req.params.id);
 
     const existing = await prisma.coupon.findUnique({
       where: { coupon_id: couponId },
@@ -263,14 +271,8 @@ async function deleteCoupon(req, res, next) {
       return errorResponse(res, 'Mã giảm giá không tồn tại', 404);
     }
 
-    await prisma.$transaction([
-      prisma.orderCoupon.deleteMany({
-        where: { coupon_id: couponId },
-      }),
-      prisma.coupon.delete({
-        where: { coupon_id: couponId },
-      }),
-    ]);
+    // Keep order_coupons as immutable evidence; the FK rejects deletion of used coupons.
+    await prisma.coupon.delete({ where: { coupon_id: couponId } });
 
     return successResponse(res, null, `Đã xóa mã giảm giá "${existing.coupon_code}" thành công`);
   } catch (error) {

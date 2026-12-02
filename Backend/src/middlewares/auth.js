@@ -1,5 +1,12 @@
 const jwt = require('jsonwebtoken');
-const { pool } = require('../config/db');
+const prisma = require('../config/prisma');
+const { getJwtSecret, matchesSession } = require('../config/auth');
+const { parseId } = require('../utils/parseId');
+
+function publicUser(user) {
+  const { user_id, full_name, email, role } = user;
+  return { user_id, full_name, email, role };
+}
 
 async function verifyToken(req, res, next) {
   try {
@@ -12,28 +19,27 @@ async function verifyToken(req, res, next) {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'geark_jwt_secret_token_secure_key_2026');
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
 
     // Check if user still exists
-    const [rows] = await pool.query(
-      'SELECT user_id, full_name, email, role FROM users WHERE user_id = ? LIMIT 1',
-      [decoded.userId]
-    );
+    const user = await prisma.user.findUnique({ where: { user_id: parseId(decoded.userId) } });
 
-    if (rows.length === 0) {
+    if (!matchesSession(decoded, user)) {
       return res.status(401).json({
         success: false,
         message: 'Người dùng không tồn tại hoặc tài khoản đã bị khóa'
       });
     }
 
-    req.user = rows[0];
+    req.user = publicUser(user);
     next();
   } catch (error) {
+    if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error.name) && error.status !== 400) {
+      return next(error);
+    }
     return res.status(401).json({
       success: false,
-      message: 'Token không hợp lệ hoặc đã hết hạn',
-      error: error.message
+      message: 'Token không hợp lệ hoặc đã hết hạn'
     });
   }
 }
@@ -43,17 +49,16 @@ async function optionalToken(req, res, next) {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'geark_jwt_secret_token_secure_key_2026');
-      const [rows] = await pool.query(
-        'SELECT user_id, full_name, email, role FROM users WHERE user_id = ? LIMIT 1',
-        [decoded.userId]
-      );
-      if (rows.length > 0) {
-        req.user = rows[0];
+      const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+      const user = await prisma.user.findUnique({ where: { user_id: parseId(decoded.userId) } });
+      if (matchesSession(decoded, user)) {
+        req.user = publicUser(user);
       }
     }
   } catch (err) {
-    // Ignore invalid optional token
+    if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(err.name) && err.status !== 400) {
+      return next(err);
+    }
   }
 
   // Extract optional anonymous guest ID from header or query for personalization

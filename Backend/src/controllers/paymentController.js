@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 require('dotenv').config();
 const moment = require('moment');
 const crypto = require('crypto');
@@ -21,7 +22,7 @@ const createPayment = async (req, res, next) => {
   try {
     process.env.TZ = 'Asia/Ho_Chi_Minh';
 
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const {
       amount,
       address_id,
@@ -41,8 +42,7 @@ const createPayment = async (req, res, next) => {
 
     const date = new Date();
     const createDate = moment(date).format('YYYYMMDDHHmmss');
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const txnRef = req.body.order_id || `${moment(date).format('YYMMDDHHmmss')}${randomSuffix}`;
+    const txnRef = crypto.randomUUID().replaceAll('-', '');
 
     const orderData = {
       address_id,
@@ -54,16 +54,10 @@ const createPayment = async (req, res, next) => {
       notes,
     };
 
-    await prisma.vNPayTransaction.upsert({
-      where: { txn_ref: txnRef },
-      create: {
+    await prisma.vNPayTransaction.create({
+      data: {
         txn_ref: txnRef,
         user_id: userId,
-        amount: numericAmount,
-        order_data: JSON.stringify(orderData),
-        status: 'pending',
-      },
-      update: {
         amount: numericAmount,
         order_data: JSON.stringify(orderData),
         status: 'pending',
@@ -405,7 +399,7 @@ const checkTransactionStatus = async (req, res, next) => {
       },
     });
 
-    if (!tx) {
+    if (!tx || String(tx.user_id) !== String(req.user.user_id)) {
       return errorResponse(res, 'Không tìm thấy thông tin giao dịch', 404);
     }
 
@@ -413,7 +407,6 @@ const checkTransactionStatus = async (req, res, next) => {
       txn_ref: tx.txn_ref,
       user_id: tx.user_id,
       amount: tx.amount,
-      order_data: tx.order_data,
       status: tx.status,
       vnp_response_code: tx.vnp_response_code,
       vnp_transaction_no: tx.vnp_transaction_no,

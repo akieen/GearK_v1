@@ -85,7 +85,6 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
   const [newVariantName, setNewVariantName] = useState('');
   const [newPrice, setNewPrice] = useState('');
   const [newSalePrice, setNewSalePrice] = useState('');
-  const [newStock, setNewStock] = useState('10');
   const [newWarranty, setNewWarranty] = useState('24');
   const [newSpecsList, setNewSpecsList] = useState([
     { key: 'Màu sắc', value: '' },
@@ -181,7 +180,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
         variant_name: newVariantName.trim(),
         price: parseFloat(newPrice),
         sale_price: newSalePrice ? parseFloat(newSalePrice) : null,
-        stock: parseInt(newStock) || 0,
+        stock: 0,
         warranty_months: parseInt(newWarranty) || 12,
         specifications: parseSpecsToObj(newSpecsList),
         images: newVariantImages,
@@ -189,7 +188,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
       if (res.success) {
         toast.success(`Đã thêm biến thể "${newVariantName.trim()}" kèm danh sách ảnh!`);
         setNewSku(''); setSkuManuallyEdited(false); setNewVariantName(''); setNewPrice(''); setNewSalePrice('');
-        setNewStock('10'); setNewSpecsList([{ key: 'Màu sắc', value: '' }, { key: 'Bảo hành', value: '24 tháng' }]);
+        setNewSpecsList([{ key: 'Màu sắc', value: '' }, { key: 'Bảo hành', value: '24 tháng' }]);
         setNewVariantImages([]); setShowAddForm(false);
         fetchVariants(selectedProductId);
       }
@@ -288,7 +287,6 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
         variant_name: editVariantName.trim() || editingVariant.variant_name,
         price: parseFloat(editPrice),
         sale_price: editSalePrice ? parseFloat(editSalePrice) : null,
-        stock: parseInt(editStock),
         warranty_months: parseInt(editWarranty) || 12,
         specifications: parseSpecsToObj(editSpecsList),
       });
@@ -443,7 +441,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
 
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Số lượng tồn kho</Typography>
-                <TextField fullWidth size="small" type="number" inputProps={{ min: 0 }} value={newStock} onChange={(e) => setNewStock(e.target.value)} />
+                <TextField fullWidth size="small" type="number" value={0} disabled helperText="Nhập hàng bằng phiếu nhập kho sau khi tạo phiên bản." />
               </Box>
 
               <Box>
@@ -640,7 +638,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
               </Box>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Tồn kho *</Typography>
-                <TextField fullWidth size="small" type="number" required inputProps={{ min: 0 }} value={editStock} onChange={(e) => setEditStock(e.target.value)} />
+                <TextField fullWidth size="small" type="number" value={editStock} disabled helperText="Điều chỉnh số lượng bằng phiếu nhập/xuất kho." />
               </Box>
               <Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.5 }}>Bảo hành (tháng)</Typography>

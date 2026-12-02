@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
 const { trackEvent } = require('../services/personalizationService');
@@ -18,7 +19,7 @@ async function getOrCreateWishlistId(userId) {
 // [GET] /api/wishlist
 async function getWishlist(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const wishlistId = await getOrCreateWishlistId(userId);
 
     const items = await prisma.wishlistItem.findMany({
@@ -63,14 +64,14 @@ async function getWishlist(req, res, next) {
 // [POST] /api/wishlist/toggle
 async function toggleWishlist(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const { variant_id, product_id } = req.body;
 
-    let targetVariantId = variant_id ? BigInt(variant_id) : null;
+    let targetVariantId = variant_id ? parseId(variant_id) : null;
 
     // If variant_id is not provided, look up the default/first variant of this product
     if (!targetVariantId && product_id) {
-      const parsedProductId = BigInt(product_id);
+      const parsedProductId = parseId(product_id);
       const firstVariant = await prisma.productVariant.findFirst({
         where: { product_id: parsedProductId },
         orderBy: { variant_id: 'asc' },
@@ -99,7 +100,7 @@ async function toggleWishlist(req, res, next) {
         },
       });
     } else if (product_id) {
-      const parsedProductId = BigInt(product_id);
+      const parsedProductId = parseId(product_id);
       existingItem = await prisma.wishlistItem.findFirst({
         where: {
           wishlist_id: wishlistId,

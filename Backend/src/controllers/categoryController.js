@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { slugify, successResponse, errorResponse } = require('../utils/helpers');
 
@@ -111,7 +112,7 @@ async function createCategory(req, res, next) {
     }
 
     const finalSlug = slug ? slugify(slug) : slugify(category_name);
-    const parsedParentId = parent_id ? BigInt(parent_id) : null;
+    const parsedParentId = parent_id ? parseId(parent_id) : null;
 
     const newCategory = await prisma.category.create({
       data: {
@@ -140,7 +141,7 @@ async function createCategory(req, res, next) {
 // [PUT] /api/categories/:id (Admin only)
 async function updateCategory(req, res, next) {
   try {
-    const categoryId = BigInt(req.params.id);
+    const categoryId = parseId(req.params.id);
     const { category_name, slug, parent_id } = req.body;
 
     const existing = await prisma.category.findUnique({
@@ -152,7 +153,7 @@ async function updateCategory(req, res, next) {
 
     const newSlug = slug ? slugify(slug) : (category_name ? slugify(category_name) : existing.slug);
     const newName = category_name ? category_name.trim() : existing.category_name;
-    const newParentId = parent_id !== undefined ? (parent_id ? BigInt(parent_id) : null) : existing.parent_id;
+    const newParentId = parent_id !== undefined ? (parent_id ? parseId(parent_id) : null) : existing.parent_id;
 
     await prisma.category.update({
       where: { category_id: categoryId },
@@ -172,7 +173,7 @@ async function updateCategory(req, res, next) {
 // [DELETE] /api/categories/:id (Admin only)
 async function deleteCategory(req, res, next) {
   try {
-    const categoryId = BigInt(req.params.id);
+    const categoryId = parseId(req.params.id);
 
     // Check if category has products
     const productCount = await prisma.product.count({

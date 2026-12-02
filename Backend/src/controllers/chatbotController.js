@@ -16,6 +16,13 @@ async function getConfig(req, res, next) {
   }
 }
 
+async function getDemoAccountsStatus(req, res, next) {
+  try {
+    const config = await getChatbotPublicConfig();
+    return successResponse(res, { enabled: Boolean(config.demo_accounts_enabled) }, 'Lấy trạng thái tài khoản demo thành công');
+  } catch (error) { next(error); }
+}
+
 // [POST] /api/chatbot/ask (Public + optionalToken cho cá nhân hóa; hỗ trợ admin_preview cho Admin)
 async function askAdvisor(req, res, next) {
   try {
@@ -62,13 +69,14 @@ async function getAdminSettings(req, res, next) {
 // [PUT] /api/chatbot/admin/settings (Admin Only)
 async function updateAdminSettings(req, res, next) {
   try {
-    const { enabled, bot_name, greeting, model, gemini_api_key } = req.body || {};
+    const { enabled, bot_name, greeting, model, gemini_api_key, demo_accounts_enabled } = req.body || {};
     const updated = await updateChatbotAdminSettings({
       enabled,
       bot_name,
       greeting,
       model,
       gemini_api_key,
+      demo_accounts_enabled,
     });
     return successResponse(res, updated, 'Cập nhật thiết lập AI Chatbot thành công');
   } catch (error) {
@@ -78,6 +86,7 @@ async function updateAdminSettings(req, res, next) {
 
 module.exports = {
   getConfig,
+  getDemoAccountsStatus,
   askAdvisor,
   getAdminSettings,
   updateAdminSettings,

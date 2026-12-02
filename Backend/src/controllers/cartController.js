@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
 const { trackEvent } = require('../services/personalizationService');
@@ -19,7 +20,7 @@ async function getOrCreateCartId(userId) {
 // [GET] /api/cart
 async function getCart(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const cartId = await getOrCreateCartId(userId);
 
     const items = await prisma.cartItem.findMany({
@@ -87,14 +88,14 @@ async function getCart(req, res, next) {
 // [POST] /api/cart/items
 async function addToCart(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     let { variant_id, quantity = 1, product_id } = req.body;
     const qty = parseInt(quantity, 10);
 
     // Fallback: If variant_id is not directly given but product_id is provided, pick default variant
     if (!variant_id && product_id) {
       const firstVariant = await prisma.productVariant.findFirst({
-        where: { product_id: BigInt(product_id) },
+        where: { product_id: parseId(product_id) },
         orderBy: { price: 'asc' },
       });
       if (firstVariant) {
@@ -106,7 +107,7 @@ async function addToCart(req, res, next) {
       return errorResponse(res, 'Vui lòng cung cấp mã phiên bản sản phẩm và số lượng hợp lệ', 400);
     }
 
-    const parsedVariantId = BigInt(variant_id);
+    const parsedVariantId = parseId(variant_id);
 
     const variant = await prisma.productVariant.findUnique({
       where: { variant_id: parsedVariantId },
@@ -176,8 +177,8 @@ async function addToCart(req, res, next) {
 // [PUT] /api/cart/items/:id
 async function updateCartItem(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
-    const cartItemId = BigInt(req.params.id);
+    const userId = parseId(req.user.user_id);
+    const cartItemId = parseId(req.params.id);
     const { quantity } = req.body;
 
     if (quantity === undefined) {
@@ -236,8 +237,8 @@ async function updateCartItem(req, res, next) {
 // [DELETE] /api/cart/items/:id
 async function removeCartItem(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
-    const cartItemId = BigInt(req.params.id);
+    const userId = parseId(req.user.user_id);
+    const cartItemId = parseId(req.params.id);
     const cartId = await getOrCreateCartId(userId);
 
     const deleted = await prisma.cartItem.deleteMany({
@@ -260,7 +261,7 @@ async function removeCartItem(req, res, next) {
 // [DELETE] /api/cart
 async function clearCart(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const cartId = await getOrCreateCartId(userId);
 
     await prisma.cartItem.deleteMany({

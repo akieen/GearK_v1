@@ -1,5 +1,6 @@
 const dotenv = require('dotenv');
 dotenv.config();
+require('./config/auth').getJwtSecret();
 
 const app = require('./app');
 const { testConnection } = require('./config/db');

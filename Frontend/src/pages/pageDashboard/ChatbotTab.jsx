@@ -43,6 +43,7 @@ export default function ChatbotTab({ toast, onNavigate }) {
   const [saving, setSaving] = useState(false);
 
   const [enabled, setEnabled] = useState(false);
+  const [demoAccountsEnabled, setDemoAccountsEnabled] = useState(false);
   const [botName, setBotName] = useState('GearK AI Advisor');
   const [greeting, setGreeting] = useState('');
   const [model, setModel] = useState('gemini-3.5-flash');
@@ -75,6 +76,7 @@ export default function ChatbotTab({ toast, onNavigate }) {
       const res = await chatbotApi.getAdminSettings();
       const s = res?.data || {};
       setEnabled(Boolean(s.enabled));
+      setDemoAccountsEnabled(Boolean(s.demo_accounts_enabled));
       setBotName(s.bot_name || 'GearK AI Advisor');
       setGreeting(s.greeting || '');
       setModel(s.model || 'gemini-3.5-flash');
@@ -120,12 +122,25 @@ export default function ChatbotTab({ toast, onNavigate }) {
     }
   };
 
+  const handleDemoAccountsToggle = async (event) => {
+    const nextEnabled = event.target.checked;
+    setToggling(true);
+    try {
+      const res = await chatbotApi.updateAdminSettings({ demo_accounts_enabled: nextEnabled });
+      setDemoAccountsEnabled(Boolean(res?.data?.demo_accounts_enabled));
+      toast?.info(nextEnabled ? 'Đã bật tài khoản demo trên storefront.' : 'Đã ẩn tài khoản demo trên storefront.');
+    } catch (err) {
+      toast?.error(err?.message || 'Không thể cập nhật tài khoản demo');
+    } finally { setToggling(false); }
+  };
+
   const handleSaveConfig = async (e) => {
     e?.preventDefault?.();
     setSaving(true);
     try {
       const payload = {
         enabled,
+        demo_accounts_enabled: demoAccountsEnabled,
         bot_name: botName,
         greeting,
         model,
@@ -136,6 +151,7 @@ export default function ChatbotTab({ toast, onNavigate }) {
       const res = await chatbotApi.updateAdminSettings(payload);
       const s = res?.data || {};
       setEnabled(Boolean(s.enabled));
+      setDemoAccountsEnabled(Boolean(s.demo_accounts_enabled));
       setBotName(s.bot_name || 'GearK AI Advisor');
       setGreeting(s.greeting || '');
       setModel(s.model || 'gemini-3.5-flash');
@@ -333,6 +349,23 @@ export default function ChatbotTab({ toast, onNavigate }) {
               disabled={toggling}
               color="success"
             />
+          </Stack>
+        </Stack>
+      </Paper>
+
+      <Paper elevation={0} sx={{ mt: 2, p: { xs: 2, sm: 2.5 }, border: '1px solid #E2E8F0', borderRadius: 3 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+          <Box>
+            <Typography sx={{ fontWeight: 800, color: '#0F172A' }}>Tài khoản demo</Typography>
+            <Typography sx={{ fontSize: 13, color: '#64748B', mt: 0.5 }}>
+              Bật để hiện nút đăng nhập nhanh Admin, Staff và Khách trên storefront. Mặc định đang tắt.
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Typography sx={{ fontSize: 13, fontWeight: 700, color: demoAccountsEnabled ? '#15803D' : '#64748B' }}>
+              {demoAccountsEnabled ? 'Đang bật' : 'Đang tắt'}
+            </Typography>
+            <Switch checked={demoAccountsEnabled} onChange={handleDemoAccountsToggle} disabled={toggling} color="success" />
           </Stack>
         </Stack>
       </Paper>

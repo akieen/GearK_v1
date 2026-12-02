@@ -1,3 +1,5 @@
+const { validatePrices, validateCouponValues } = require('../utils/commerceValidation');
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { generateOrderCode, successResponse, errorResponse, validatePhone } = require('../utils/helpers');
 const { sendOrderSuccessMail } = require('../services/mailService');
@@ -19,10 +21,16 @@ async function executeOrderCreation(tx, {
   paid_at = null,
   order_status = null,
 }) {
-  const parsedUserId = BigInt(userId);
+  const parsedUserId = parseId(userId);
 
   // 1. Resolve Address
-  let finalAddressId = address_id ? BigInt(address_id) : null;
+  let finalAddressId = address_id ? parseId(address_id) : null;
+  if (finalAddressId) {
+    const address = await tx.address.findFirst({
+      where: { address_id: finalAddressId, user_id: parsedUserId },
+    });
+    if (!address) throw Object.assign(new Error('Địa chỉ không tồn tại'), { status: 404 });
+  }
   if (!finalAddressId) {
     if (!recipient_name || !recipient_phone || !street_address) {
       const err = new Error('Vui lòng cung cấp địa chỉ nhận hàng (address_id hoặc thông tin người nhận)');
@@ -108,7 +116,7 @@ async function executeOrderCreation(tx, {
   // Consolidate order items if any duplicate variants exist
   const itemMap = new Map();
   for (const item of orderItemsData) {
-    const vId = item.variant_id ? BigInt(item.variant_id) : null;
+    const vId = item.variant_id ? parseId(item.variant_id) : null;
     const qty = Number(item.quantity) || 1;
     if (!vId || qty <= 0) continue;
     const vIdKey = vId.toString();
@@ -147,6 +155,7 @@ async function executeOrderCreation(tx, {
       throw err;
     }
 
+    validatePrices(variant.price, variant.sale_price);
     const unitPrice = variant.sale_price !== null ? Number(variant.sale_price) : Number(variant.price);
     const lineTotal = unitPrice * quantity;
     subtotal += lineTotal;
@@ -173,6 +182,8 @@ async function executeOrderCreation(tx, {
       where: { coupon_code: coupon_code.trim().toUpperCase() },
     });
 
+    if (!cp) throw Object.assign(new Error('Mã giảm giá không tồn tại'), { status: 400 });
+    validateCouponValues(cp.discount_type, cp.discount_value, cp.usage_limit);
     if (cp) {
       const now = new Date();
       if (cp.start_date && new Date(cp.start_date) > now) {
@@ -356,7 +367,7 @@ async function createOrder(req, res, next) {
 
     // Lấy email người dùng để gửi mail xác nhận đơn hàng thành công
     const user = await prisma.user.findUnique({
-      where: { user_id: BigInt(req.user.user_id) },
+      where: { user_id: parseId(req.user.user_id) },
       select: { email: true, full_name: true },
     });
 
@@ -403,7 +414,7 @@ async function createOrder(req, res, next) {
 // [GET] /api/orders
 async function getUserOrders(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
 
     const orders = await prisma.order.findMany({
       where: { user_id: userId },
@@ -477,12 +488,12 @@ async function getUserOrders(req, res, next) {
 async function getOrderDetail(req, res, next) {
   try {
     const { codeOrId } = req.params;
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const isAdmin = req.user.role === 'admin' || req.user.role === 'staff';
 
     const isNumeric = !isNaN(codeOrId);
     const whereCondition = isNumeric
-      ? { order_id: BigInt(codeOrId) }
+      ? { order_id: parseId(codeOrId) }
       : { order_code: codeOrId };
 
     if (!isAdmin) {
@@ -672,10 +683,10 @@ async function getAllOrders(req, res, next) {
 // [PUT] /api/orders/:id/status (Admin / Staff only)
 async function updateOrderStatus(req, res, next) {
   try {
-    const orderId = BigInt(req.params.id);
+    const orderId = parseId(req.params.id);
     const targetOrderStatus = req.body.order_status || req.body.status;
     const targetPaymentStatus = req.body.payment_status;
-    const changedBy = BigInt(req.user.user_id);
+    const changedBy = parseId(req.user.user_id);
 
     const oldOrder = await prisma.order.findUnique({
       where: { order_id: orderId },
@@ -759,8 +770,8 @@ async function updateOrderStatus(req, res, next) {
 // [PUT] /api/orders/:id/cancel (Khách hàng tự hủy đơn khi đơn còn ở trạng thái pending)
 async function cancelOrder(req, res, next) {
   try {
-    const orderId = BigInt(req.params.id);
-    const userId = BigInt(req.user.user_id);
+    const orderId = parseId(req.params.id);
+    const userId = parseId(req.user.user_id);
 
     const order = await prisma.order.findFirst({
       where: {
