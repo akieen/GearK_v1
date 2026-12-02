@@ -42,6 +42,7 @@ export const AuthModal = () => {
     resendResetOtp,
     resetPassword,
     quickLogin,
+    demoAccountsEnabled,
   } = useAuth();
   const toast = useToast();
 
@@ -622,7 +623,7 @@ export const AuthModal = () => {
       )}
 
       {/* QUICK LOGIN (DEMO) */}
-      {!isForgot && step === 'input' && (
+      {demoAccountsEnabled && !isForgot && step === 'input' && (
         <>
           <Divider sx={{ my: 2.5 }}>
             <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 600 }}>

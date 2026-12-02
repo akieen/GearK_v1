@@ -19,7 +19,7 @@ import { AppInput } from '../components/ui/AppInput';
 import { EmptyState } from '../components/ui/EmptyState';
 
 export const ChangePasswordPage = ({ onNavigate }) => {
-  const { user, openAuthModal } = useAuth();
+  const { user, openAuthModal, logout } = useAuth();
   const toast = useToast();
 
   const [oldPassword, setOldPassword] = useState('');
@@ -41,8 +41,8 @@ export const ChangePasswordPage = ({ onNavigate }) => {
     if (!newPassword.trim()) {
       return toast.warning('Vui lòng nhập mật khẩu mới!');
     }
-    if (newPassword.length < 6) {
-      return toast.warning('Mật khẩu mới phải có ít nhất 6 ký tự!');
+    if (newPassword.length < 9) {
+      return toast.warning('Mật khẩu mới phải có ít nhất 9 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.');
     }
     if (newPassword !== confirmPassword) {
       return toast.warning('Mật khẩu mới và xác nhận mật khẩu không khớp!');
@@ -51,11 +51,13 @@ export const ChangePasswordPage = ({ onNavigate }) => {
     setLoading(true);
     try {
       const res = await authApi.updateProfile({
-        old_password: oldPassword.trim(),
-        new_password: newPassword.trim(),
+        old_password: oldPassword,
+        new_password: newPassword,
       });
       if (res.success) {
-        toast.success('Đổi mật khẩu thành công! Vui lòng ghi nhớ mật khẩu mới.');
+        logout();
+        openAuthModal('login');
+        toast.success('Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.');
         setOldPassword('');
         setNewPassword('');
         setConfirmPassword('');

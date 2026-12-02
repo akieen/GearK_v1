@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
 const { invalidateCatalogCache } = require('../services/productCatalogCache');
@@ -5,7 +6,7 @@ const { invalidateCatalogCache } = require('../services/productCatalogCache');
 // [GET] /api/reviews/product/:productId
 async function getProductReviews(req, res, next) {
   try {
-    const productId = BigInt(req.params.productId);
+    const productId = parseId(req.params.productId);
 
     const reviews = await prisma.review.findMany({
       where: { product_id: productId },
@@ -40,8 +41,8 @@ async function getProductReviews(req, res, next) {
 // Kiểm tra user hiện tại đã mua sản phẩm hay chưa
 async function checkEligibility(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
-    const productId = BigInt(req.params.productId);
+    const userId = parseId(req.user.user_id);
+    const productId = parseId(req.params.productId);
 
     // 1. Kiểm tra xem user đã từng đánh giá sản phẩm này chưa
     const existing = await prisma.review.findFirst({
@@ -133,7 +134,7 @@ async function checkEligibility(req, res, next) {
 // [POST] /api/reviews
 async function createReview(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const { product_id, rating, content, order_item_id } = req.body;
 
     if (!product_id || !rating) {
@@ -141,11 +142,11 @@ async function createReview(req, res, next) {
     }
 
     const numRating = Number(rating);
-    if (numRating < 1 || numRating > 5) {
+    if (!Number.isInteger(numRating) || numRating < 1 || numRating > 5) {
       return errorResponse(res, 'Điểm đánh giá phải từ 1 đến 5 sao', 400);
     }
 
-    const parsedProductId = BigInt(product_id);
+    const parsedProductId = parseId(product_id);
 
     // 1. Kiểm tra đã đánh giá chưa
     const existing = await prisma.review.findFirst({
@@ -195,8 +196,12 @@ async function createReview(req, res, next) {
     }
 
     const finalOrderItemId = order_item_id
-      ? BigInt(order_item_id)
+      ? parseId(order_item_id)
       : completedPurchases[0].order_item_id || null;
+
+    if (!completedPurchases.some((item) => item.order_item_id === finalOrderItemId)) {
+      return errorResponse(res, 'Dòng hàng không thuộc đơn đã hoàn thành của bạn', 403);
+    }
 
     const newReview = await prisma.review.create({
       data: {
@@ -224,8 +229,8 @@ async function createReview(req, res, next) {
 // [DELETE] /api/reviews/:id
 async function deleteReview(req, res, next) {
   try {
-    const reviewId = BigInt(req.params.id);
-    const userId = BigInt(req.user.user_id);
+    const reviewId = parseId(req.params.id);
+    const userId = parseId(req.user.user_id);
     const isAdmin = req.user.role === 'admin';
 
     const existing = await prisma.review.findUnique({

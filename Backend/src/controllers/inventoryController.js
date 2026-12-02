@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
 
@@ -52,7 +53,7 @@ async function getInventory(req, res, next) {
 
     if (category_id) {
       andConditions.push({
-        product: { category_id: BigInt(category_id) },
+        product: { category_id: parseId(category_id) },
       });
     }
 
@@ -196,7 +197,7 @@ async function getInventoryTransactions(req, res, next) {
     const whereConditions = {};
 
     if (variant_id) {
-      whereConditions.variant_id = BigInt(variant_id);
+      whereConditions.variant_id = parseId(variant_id);
     }
 
     if (transaction_type && transaction_type !== 'all') {
@@ -294,7 +295,7 @@ async function importStock(req, res, next) {
       return errorResponse(res, 'Vui lòng cung cấp danh sách mặt hàng cần nhập', 400);
     }
 
-    const userId = req.user?.user_id ? BigInt(req.user.user_id) : null;
+    const userId = req.user?.user_id ? parseId(req.user.user_id) : null;
     let totalQty = 0;
     let totalCost = 0;
 
@@ -304,7 +305,7 @@ async function importStock(req, res, next) {
         const pCode = `PO-${Date.now().toString().slice(-6)}`;
         const po = await tx.purchaseOrder.create({
           data: {
-            supplier_id: BigInt(supplier_id),
+            supplier_id: parseId(supplier_id),
             created_by: userId,
             purchase_code: pCode,
             status: 'received',
@@ -317,7 +318,7 @@ async function importStock(req, res, next) {
       const processedItems = [];
 
       for (const item of rawItems) {
-        const variant_id = item.variant_id ? BigInt(item.variant_id) : null;
+        const variant_id = item.variant_id ? parseId(item.variant_id) : null;
         const parsedQty = parseInt(item.quantity, 10);
         const parsedCost = parseFloat(item.unit_cost) || 0;
 
@@ -427,14 +428,14 @@ async function exportStock(req, res, next) {
 
     const validTypes = ['adjustment', 'damage', 'sale'];
     const finalType = validTypes.includes(transaction_type) ? transaction_type : 'adjustment';
-    const userId = req.user?.user_id ? BigInt(req.user.user_id) : null;
+    const userId = req.user?.user_id ? parseId(req.user.user_id) : null;
     let totalQty = 0;
 
     const result = await prisma.$transaction(async (tx) => {
       const processedItems = [];
 
       for (const item of rawItems) {
-        const variant_id = item.variant_id ? BigInt(item.variant_id) : null;
+        const variant_id = item.variant_id ? parseId(item.variant_id) : null;
         const parsedQty = parseInt(item.quantity, 10);
 
         if (!variant_id || isNaN(parsedQty) || parsedQty <= 0) {

@@ -3,6 +3,7 @@ import request from './client';
 export const chatbotApi = {
   // Storefront kiểm tra trạng thái bật/tắt của Chatbot
   getConfig: () => request('/chatbot/config'),
+  getDemoAccountsStatus: () => request('/chatbot/demo-accounts/status'),
 
   // Khách hàng (hoặc Admin preview) gửi câu hỏi tư vấn
   ask: ({ message, history = [], admin_preview = false }) =>

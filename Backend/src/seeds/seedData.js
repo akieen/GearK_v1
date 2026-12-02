@@ -1,4 +1,8 @@
 const bcrypt = require('bcryptjs');
+require('dotenv').config();
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('Demo seed is disabled in production');
+}
 const { pool } = require('../config/db');
 
 async function seed() {

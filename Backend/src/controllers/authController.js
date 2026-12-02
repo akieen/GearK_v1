@@ -1,5 +1,8 @@
+const { parseId } = require('../utils/parseId');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+const { randomBytes } = require('node:crypto');
+const { generateToken } = require('../config/auth');
+const { verifyGoogleCredential } = require('../services/googleAuthService');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse, validatePhone, validatePassword } = require('../utils/helpers');
 const { sendOtpMail, sendPasswordResetOtpMail } = require('../services/mailService');
@@ -14,18 +17,10 @@ const {
   getPasswordResetOtpRecord,
 } = require('../services/otpService');
 
-function generateToken(userId, role) {
-  return jwt.sign(
-    { userId: userId.toString(), role },
-    process.env.JWT_SECRET || 'geark_jwt_secret_token_secure_key_2026',
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
-  );
-}
-
 // [POST] /api/auth/register (Gửi OTP về email)
 async function register(req, res, next) {
   try {
-    const { full_name, email, password, phone, role = 'customer' } = req.body;
+    const { full_name, email, password, phone } = req.body;
 
     if (!full_name || !email || !password || !phone) {
       return errorResponse(res, 'Vui lòng cung cấp đầy đủ họ tên, số điện thoại, email và mật khẩu', 400);
@@ -67,7 +62,7 @@ async function register(req, res, next) {
     const password_hash = await bcrypt.hash(password, salt);
 
     // Chỉ cho phép customer role khi tự đăng ký qua portal công khai
-    const assignedRole = role === 'admin' ? 'customer' : role;
+    const assignedRole = 'customer';
 
     // Lưu thông tin đăng ký và sinh OTP (hiệu lực 10 phút)
     const { otp, expiresAt } = saveRegistrationOtp({
@@ -117,7 +112,8 @@ async function verifyOtpAndRegister(req, res, next) {
       return errorResponse(res, verification.message, 400);
     }
 
-    const { full_name, password_hash, role, phone } = verification.data;
+    const { full_name, password_hash, phone } = verification.data;
+    const role = 'customer';
     const cleanEmail = email.trim().toLowerCase();
 
     // Kiểm tra lại đề phòng trùng lặp trong lúc đợi xác thực
@@ -155,7 +151,7 @@ async function verifyOtpAndRegister(req, res, next) {
       return user;
     });
 
-    const token = generateToken(newUser.user_id, role);
+    const token = generateToken(newUser);
 
     return successResponse(
       res,
@@ -239,12 +235,16 @@ async function login(req, res, next) {
       return errorResponse(res, 'Email hoặc mật khẩu không chính xác', 401);
     }
 
+    if (user.status !== 'active') {
+      return errorResponse(res, 'Tài khoản của bạn đã bị khóa', 403);
+    }
+
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return errorResponse(res, 'Email hoặc mật khẩu không chính xác', 401);
     }
 
-    const token = generateToken(user.user_id, user.role);
+    const token = generateToken(user);
 
     return successResponse(
       res,
@@ -274,52 +274,10 @@ async function googleLogin(req, res, next) {
       return errorResponse(res, 'Mã xác thực Google (credential) không được để trống', 400);
     }
 
-    let payload = null;
-
-    // 1. Thử xác thực với máy chủ Google
-    try {
-      const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`, {
-        signal: AbortSignal.timeout(5000),
-      });
-      if (googleRes.ok) {
-        payload = await googleRes.json();
-      }
-    } catch (networkErr) {
-      console.warn('[Google Auth] Không thể kết nối tới Google tokeninfo API, thử decode cục bộ:', networkErr.message);
-    }
-
-    // 2. Fallback decode bằng JWT hoặc parse base64 payload nếu mạng offline hoặc môi trường dev
-    if (!payload || payload.error || payload.error_description || !payload.email) {
-      try {
-        const decoded = jwt.decode(credential);
-        if (decoded && decoded.email) {
-          payload = decoded;
-        } else {
-          // Parse trực tiếp phần payload base64 / base64url của JWT
-          const parts = String(credential).split('.');
-          if (parts.length >= 2) {
-            const rawBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-            const padLen = (4 - (rawBase64.length % 4)) % 4;
-            const paddedBase64 = rawBase64 + '='.repeat(padLen);
-            const jsonStr = Buffer.from(paddedBase64, 'base64').toString('utf8');
-            const parsed = JSON.parse(jsonStr);
-            if (parsed && parsed.email) {
-              payload = parsed;
-            }
-          }
-        }
-      } catch (decodeErr) {
-        console.warn('[Google Auth] Decode fallback error:', decodeErr.message);
-      }
-    }
-
-    if (!payload || !payload.email) {
-      return errorResponse(res, 'Mã xác thực Google không hợp lệ hoặc đã hết hạn', 401);
-    }
+    const payload = await verifyGoogleCredential(credential);
 
     const cleanEmail = payload.email.trim().toLowerCase();
     const fullName = payload.name || cleanEmail.split('@')[0];
-    const googleSub = payload.sub || `${Date.now()}`;
 
     // 3. Tìm tài khoản trong database
     let user = await prisma.user.findUnique({
@@ -333,7 +291,7 @@ async function googleLogin(req, res, next) {
     } else {
       // 4. Nếu chưa có, tự động tạo tài khoản mới
       const salt = await bcrypt.genSalt(10);
-      const dummyPasswordHash = await bcrypt.hash(`google_${googleSub}_${Date.now()}`, salt);
+      const dummyPasswordHash = await bcrypt.hash(randomBytes(32).toString('hex'), salt);
 
       user = await prisma.$transaction(async (tx) => {
         const createdUser = await tx.user.create({
@@ -354,7 +312,7 @@ async function googleLogin(req, res, next) {
     }
 
     // 5. Cấp phát JWT token của GearK
-    const token = generateToken(user.user_id, user.role);
+    const token = generateToken(user);
 
     return successResponse(
       res,
@@ -378,7 +336,7 @@ async function googleLogin(req, res, next) {
 // [GET] /api/auth/profile
 async function getProfile(req, res, next) {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const user = await prisma.user.findUnique({
       where: { user_id: userId },
       select: {
@@ -406,7 +364,7 @@ async function getProfile(req, res, next) {
 async function updateProfile(req, res, next) {
   try {
     const { full_name, phone, old_password, new_password } = req.body;
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
 
     if (!full_name && !phone && !new_password) {
       return errorResponse(res, 'Không có dữ liệu cần cập nhật', 400);
@@ -678,8 +636,8 @@ async function createStaff(req, res, next) {
 // [PUT] /api/auth/users/:id/role (Admin only)
 async function updateUserRole(req, res, next) {
   try {
-    const targetId = BigInt(req.params.id);
-    const currentUserId = BigInt(req.user.user_id);
+    const targetId = parseId(req.params.id);
+    const currentUserId = parseId(req.user.user_id);
     const { role } = req.body;
 
     if (!['customer', 'staff', 'admin'].includes(role)) {
@@ -722,8 +680,8 @@ async function updateUserRole(req, res, next) {
 // [PUT] /api/auth/users/:id/status (Admin only - Khóa/Mở khóa tài khoản)
 async function updateUserStatus(req, res, next) {
   try {
-    const targetId = BigInt(req.params.id);
-    const currentUserId = BigInt(req.user.user_id);
+    const targetId = parseId(req.params.id);
+    const currentUserId = parseId(req.user.user_id);
     const { status } = req.body;
 
     if (!['active', 'blocked'].includes(status)) {
@@ -774,7 +732,7 @@ async function updateUserStatus(req, res, next) {
 // [GET] /api/auth/users/:id/detail (Admin only - Xem chi tiết khách hàng và lịch sử đơn hàng)
 async function getUserDetail(req, res, next) {
   try {
-    const targetId = BigInt(req.params.id);
+    const targetId = parseId(req.params.id);
 
     const user = await prisma.user.findUnique({
       where: { user_id: targetId },
@@ -862,8 +820,8 @@ async function getUserDetail(req, res, next) {
 // [DELETE] /api/auth/users/:id (Admin only)
 async function deleteUser(req, res, next) {
   try {
-    const targetId = BigInt(req.params.id);
-    const currentUserId = BigInt(req.user.user_id);
+    const targetId = parseId(req.params.id);
+    const currentUserId = parseId(req.user.user_id);
 
     if (currentUserId === targetId) {
       return errorResponse(res, 'Bạn không thể tự xóa tài khoản của chính mình', 400);
@@ -883,11 +841,7 @@ async function deleteUser(req, res, next) {
       }
     }
 
-    await prisma.user.delete({
-      where: { user_id: targetId },
-    });
-
-    return successResponse(res, null, `Đã xóa tài khoản "${existing.full_name}" thành công`);
+    return errorResponse(res, 'Không hỗ trợ xoá vĩnh viễn tài khoản để bảo toàn lịch sử. Hãy khoá tài khoản.', 409);
   } catch (error) {
     next(error);
   }
@@ -990,6 +944,10 @@ async function resendResetOtp(req, res, next) {
       return errorResponse(res, 'Email này không tồn tại trong hệ thống', 404);
     }
 
+    if (user.status !== 'active') {
+      return errorResponse(res, 'Tài khoản của bạn đã bị khóa', 403);
+    }
+
     const { otp, expiresAt } = savePasswordResetOtp({ email: cleanEmail });
 
     sendPasswordResetOtpMail({
@@ -1044,6 +1002,10 @@ async function resetPassword(req, res, next) {
 
     if (!user) {
       return errorResponse(res, 'Không tìm thấy tài khoản người dùng tương ứng', 404);
+    }
+
+    if (user.status !== 'active') {
+      return errorResponse(res, 'Tài khoản của bạn đã bị khóa', 403);
     }
 
     // 3. Hash mật khẩu mới và cập nhật vào database

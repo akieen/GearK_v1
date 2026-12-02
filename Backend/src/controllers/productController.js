@@ -1,3 +1,5 @@
+const { validatePrices } = require('../utils/commerceValidation');
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { slugify, generateSku, successResponse, errorResponse } = require('../utils/helpers');
 const variantController = require('./variantController');
@@ -34,13 +36,13 @@ async function getProducts(req, res, next) {
     }
 
     if (category_id) {
-      whereConditions.category_id = BigInt(category_id);
+      whereConditions.category_id = parseId(category_id);
     } else if (category_slug) {
       whereConditions.category = { slug: category_slug };
     }
 
     if (brand_id) {
-      whereConditions.brand_id = BigInt(brand_id);
+      whereConditions.brand_id = parseId(brand_id);
     } else if (brand_slug) {
       whereConditions.brand = { slug: brand_slug };
     }
@@ -264,7 +266,7 @@ async function getProductById(req, res, next) {
     const { id } = req.params;
 
     const product = await prisma.product.findUnique({
-      where: { product_id: BigInt(id) },
+      where: { product_id: parseId(id) },
       select: { slug: true },
     });
     if (!product) {
@@ -315,9 +317,12 @@ async function createProduct(req, res, next) {
       return errorResponse(res, 'Vui lòng cung cấp tên sản phẩm và danh mục', 400);
     }
 
+    if (status === 'active' && (!Array.isArray(variants) || variants.length === 0)) {
+      return errorResponse(res, 'Sản phẩm đang bán phải có phiên bản với giá hợp lệ', 400);
+    }
     const finalSlug = slug ? slugify(slug) : slugify(product_name);
-    const parsedCategoryId = BigInt(category_id);
-    const parsedBrandId = brand_id ? BigInt(brand_id) : null;
+    const parsedCategoryId = parseId(category_id);
+    const parsedBrandId = brand_id ? parseId(brand_id) : null;
 
     const createdProduct = await prisma.$transaction(async (tx) => {
       const prod = await tx.product.create({
@@ -335,6 +340,7 @@ async function createProduct(req, res, next) {
       // Insert variants
       if (Array.isArray(variants) && variants.length > 0) {
         for (const v of variants) {
+          validatePrices(v.price, v.sale_price);
           const sku =
             v.sku && typeof v.sku === 'string' && v.sku.trim()
               ? v.sku.trim().toUpperCase()
@@ -444,7 +450,7 @@ async function createProduct(req, res, next) {
 // [PUT] /api/products/:id (Admin only)
 async function updateProduct(req, res, next) {
   try {
-    const productId = BigInt(req.params.id);
+    const productId = parseId(req.params.id);
     let {
       product_name,
       slug,
@@ -473,8 +479,8 @@ async function updateProduct(req, res, next) {
     const updateData = {};
     if (product_name !== undefined) updateData.product_name = product_name.trim();
     if (newSlug) updateData.slug = newSlug;
-    if (category_id !== undefined) updateData.category_id = BigInt(category_id);
-    if (brand_id !== undefined) updateData.brand_id = brand_id ? BigInt(brand_id) : null;
+    if (category_id !== undefined) updateData.category_id = parseId(category_id);
+    if (brand_id !== undefined) updateData.brand_id = brand_id ? parseId(brand_id) : null;
     if (description !== undefined) updateData.description = description;
     if (thumbnail_url !== undefined) updateData.thumbnail_url = thumbnail_url;
     if (status !== undefined) updateData.status = status;
@@ -495,7 +501,7 @@ async function updateProduct(req, res, next) {
 // [DELETE] /api/products/:id (Admin only)
 async function deleteProduct(req, res, next) {
   try {
-    const productId = BigInt(req.params.id);
+    const productId = parseId(req.params.id);
     const { hardDelete } = req.query;
 
     const existing = await prisma.product.findUnique({
@@ -511,84 +517,7 @@ async function deleteProduct(req, res, next) {
     }
 
     if (hardDelete === 'true') {
-      const variantIds = existing.variants.map((v) => v.variant_id);
-
-      if (variantIds.length > 0) {
-        // 1. Kiểm tra đơn hàng khách đặt (order_items)
-        const orderItemCount = await prisma.orderItem.count({
-          where: { variant_id: { in: variantIds } },
-        });
-        if (orderItemCount > 0) {
-          return errorResponse(
-            res,
-            `Không thể xóa vĩnh viễn: Sản phẩm đã có trong ${orderItemCount} mục đơn hàng của khách hàng. Hãy chuyển sang trạng thái "Lưu trữ" (archived) để bảo toàn lịch sử bán hàng.`,
-            400
-          );
-        }
-
-        // 2. Kiểm tra phiếu nhập kho (purchase_order_items - ràng buộc RESTRICT)
-        const poItemCount = await prisma.purchaseOrderItem.count({
-          where: { variant_id: { in: variantIds } },
-        });
-        if (poItemCount > 0) {
-          return errorResponse(
-            res,
-            `Không thể xóa vĩnh viễn: Sản phẩm đã có trong ${poItemCount} mục phiếu nhập kho (ràng buộc khóa ngoại). Hãy chuyển sang trạng thái "Lưu trữ" (archived).`,
-            400
-          );
-        }
-      }
-
-      // 3. Kiểm tra số lượng tồn kho còn lại
-      const totalStock = existing.variants.reduce((acc, v) => acc + (v.stock || 0), 0);
-      if (totalStock > 0) {
-        return errorResponse(
-          res,
-          `Không thể xóa vĩnh viễn: Sản phẩm vẫn còn tồn kho (${totalStock} sản phẩm). Vui lòng xuất kho hoặc chuyển sang "Lưu trữ".`,
-          400
-        );
-      }
-
-      // Xóa trong transaction an toàn
-      await prisma.$transaction(async (tx) => {
-        if (variantIds.length > 0) {
-          // Xóa giỏ hàng & danh sách yêu thích
-          await tx.cartItem.deleteMany({
-            where: { variant_id: { in: variantIds } },
-          });
-          await tx.wishlistItem.deleteMany({
-            where: { variant_id: { in: variantIds } },
-          });
-          // Xóa lịch sử giao dịch kho
-          await tx.inventoryTransaction.deleteMany({
-            where: { variant_id: { in: variantIds } },
-          });
-          // Xóa ảnh của các biến thể
-          await tx.variantImage.deleteMany({
-            where: { variant_id: { in: variantIds } },
-          });
-          // Xóa các biến thể
-          await tx.productVariant.deleteMany({
-            where: { product_id: productId },
-          });
-        }
-
-        // Xóa ảnh sản phẩm & đánh giá
-        await tx.productImage.deleteMany({
-          where: { product_id: productId },
-        });
-        await tx.review.deleteMany({
-          where: { product_id: productId },
-        });
-
-        // Xóa sản phẩm
-        await tx.product.delete({
-          where: { product_id: productId },
-        });
-      });
-
-      invalidateCatalogCache();
-      return successResponse(res, null, 'Đã xóa vĩnh viễn sản phẩm thành công');
+      return errorResponse(res, 'Không hỗ trợ xoá vĩnh viễn sản phẩm. Hãy lưu trữ để bảo toàn lịch sử bán hàng và kho.', 409);
     }
 
     // Soft delete / archive
@@ -617,7 +546,7 @@ async function deleteProduct(req, res, next) {
 // [GET] /api/products/:id/images
 async function getProductImages(req, res, next) {
   try {
-    const productId = BigInt(req.params.id);
+    const productId = parseId(req.params.id);
     const images = await prisma.productImage.findMany({
       where: { product_id: productId },
       orderBy: [
@@ -635,7 +564,7 @@ async function getProductImages(req, res, next) {
 // [POST] /api/products/:id/images (Admin only, file upload or URL)
 async function addProductImage(req, res, next) {
   try {
-    const productId = BigInt(req.params.id);
+    const productId = parseId(req.params.id);
     let imageUrl = req.body?.image_url;
     if (req.file) {
       imageUrl = req.file.path;
@@ -705,7 +634,7 @@ async function addProductImage(req, res, next) {
 // [DELETE] /api/products/images/:imageId (Admin only)
 async function deleteProductImage(req, res, next) {
   try {
-    const imageId = BigInt(req.params.imageId);
+    const imageId = parseId(req.params.imageId);
 
     const existing = await prisma.productImage.findUnique({
       where: { image_id: imageId },
@@ -747,7 +676,7 @@ async function deleteProductImage(req, res, next) {
 // [PUT] /api/products/images/:imageId/primary (Admin only)
 async function setPrimaryProductImage(req, res, next) {
   try {
-    const imageId = BigInt(req.params.imageId);
+    const imageId = parseId(req.params.imageId);
 
     const existing = await prisma.productImage.findUnique({
       where: { image_id: imageId },
@@ -834,7 +763,7 @@ async function compareProducts(req, res, next) {
 
     const whereClause =
       rawIds.length > 0
-        ? { product_id: { in: rawIds.map((id) => BigInt(id)) } }
+        ? { product_id: { in: rawIds.map((id) => parseId(id)) } }
         : { slug: { in: rawSlugs } };
 
     const products = await prisma.product.findMany({

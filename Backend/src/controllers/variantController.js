@@ -1,3 +1,5 @@
+const { validatePrices } = require('../utils/commerceValidation');
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { generateSku, successResponse, errorResponse } = require('../utils/helpers');
 const { refreshProductSearchText } = require('../services/productCatalogCache');
@@ -24,12 +26,18 @@ function normalizeSpecifications(specifications) {
 // [POST] /api/products/:id/variants (Admin / Staff)
 async function addVariant(req, res, next) {
   try {
-    const productId = BigInt(req.params.id);
+    const productId = parseId(req.params.id);
     let { sku, variant_name, specifications, price, sale_price, stock = 0, warranty_months = 12, images = [] } = req.body;
 
     if (!variant_name || price === undefined) {
       return errorResponse(res, 'Vui lòng cung cấp tên phiên bản và giá bán', 400);
     }
+
+    if (Number(stock) !== 0) {
+      return errorResponse(res, 'Tồn kho ban đầu phải bằng 0. Vui lòng nhập kho bằng phiếu nhập.', 400);
+    }
+
+    validatePrices(price, sale_price);
 
     // Parse images if passed as string JSON
     if (typeof images === 'string') {
@@ -124,7 +132,7 @@ async function addVariant(req, res, next) {
 // [PUT] /api/products/variants/:variantId (Admin / Staff)
 async function updateVariant(req, res, next) {
   try {
-    const variantId = BigInt(req.params.variantId);
+    const variantId = parseId(req.params.variantId);
     const { sku, variant_name, specifications, price, sale_price, stock, warranty_months } = req.body;
 
     const existing = await prisma.productVariant.findUnique({
@@ -134,6 +142,7 @@ async function updateVariant(req, res, next) {
       return errorResponse(res, 'Phiên bản không tồn tại', 404);
     }
 
+    validatePrices(price === undefined ? existing.price : price, sale_price === undefined ? existing.sale_price : sale_price);
     const updateData = {};
     if (sku !== undefined && sku.trim()) updateData.sku = sku.trim().toUpperCase();
     if (variant_name !== undefined) updateData.variant_name = variant_name.trim();
@@ -142,7 +151,9 @@ async function updateVariant(req, res, next) {
     if (sale_price !== undefined) {
       updateData.sale_price = (sale_price !== null && sale_price !== '') ? Number(sale_price) : null;
     }
-    if (stock !== undefined) updateData.stock = parseInt(stock, 10);
+    if (stock !== undefined && Number(stock) !== existing.stock) {
+      return errorResponse(res, 'Vui lòng điều chỉnh tồn kho bằng phiếu nhập/xuất kho.', 400);
+    }
     if (warranty_months !== undefined) updateData.warranty_months = parseInt(warranty_months, 10);
 
     await prisma.productVariant.update({
@@ -164,7 +175,7 @@ async function updateVariant(req, res, next) {
 // [DELETE] /api/products/variants/:variantId (Admin only)
 async function deleteVariant(req, res, next) {
   try {
-    const variantId = BigInt(req.params.variantId);
+    const variantId = parseId(req.params.variantId);
 
     const existing = await prisma.productVariant.findUnique({
       where: { variant_id: variantId },
@@ -173,13 +184,7 @@ async function deleteVariant(req, res, next) {
       return errorResponse(res, 'Phiên bản không tồn tại', 404);
     }
 
-    await prisma.productVariant.delete({
-      where: { variant_id: variantId },
-    });
-
-    refreshProductSearchText(existing.product_id).catch(() => {});
-
-    return successResponse(res, null, 'Xóa phiên bản sản phẩm thành công');
+    return errorResponse(res, 'Không hỗ trợ xoá vĩnh viễn phiên bản để bảo toàn lịch sử đơn hàng và kho. Hãy lưu trữ sản phẩm.', 409);
   } catch (error) {
     next(error);
   }
@@ -188,7 +193,7 @@ async function deleteVariant(req, res, next) {
 // [GET] /api/products/variants/:variantId/images
 async function getVariantImages(req, res, next) {
   try {
-    const variantId = BigInt(req.params.variantId);
+    const variantId = parseId(req.params.variantId);
     const images = await prisma.variantImage.findMany({
       where: { variant_id: variantId },
       orderBy: [
@@ -206,7 +211,7 @@ async function getVariantImages(req, res, next) {
 // [POST] /api/products/variants/:variantId/images (Admin / Staff)
 async function addVariantImage(req, res, next) {
   try {
-    const variantId = BigInt(req.params.variantId);
+    const variantId = parseId(req.params.variantId);
     let imageUrl = req.body?.image_url;
     if (req.file) {
       imageUrl = req.file.path;
@@ -267,7 +272,7 @@ async function addVariantImage(req, res, next) {
 // [DELETE] /api/products/variants/images/:imageId (Admin / Staff)
 async function deleteVariantImage(req, res, next) {
   try {
-    const imageId = BigInt(req.params.imageId);
+    const imageId = parseId(req.params.imageId);
 
     const existing = await prisma.variantImage.findUnique({
       where: { image_id: imageId },
@@ -305,7 +310,7 @@ async function deleteVariantImage(req, res, next) {
 // [PUT] /api/products/variants/images/:imageId/primary (Admin / Staff)
 async function setPrimaryVariantImage(req, res, next) {
   try {
-    const imageId = BigInt(req.params.imageId);
+    const imageId = parseId(req.params.imageId);
 
     const existing = await prisma.variantImage.findUnique({
       where: { image_id: imageId },

@@ -1,6 +1,6 @@
 // API Client with JWT authorization & Guest Personalization ID support
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 function getOrCreateGuestId() {
   try {
@@ -18,6 +18,14 @@ function getOrCreateGuestId() {
 }
 
 export async function request(endpoint, options = {}) {
+  if (typeof endpoint !== 'string' || !endpoint.startsWith('/') || endpoint.startsWith('//')) {
+    throw new Error('Đường dẫn API không hợp lệ');
+  }
+  const base = new URL(API_BASE_URL, window.location.origin);
+  if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password ||
+      (window.location.protocol === 'https:' && base.protocol !== 'https:')) {
+    throw new Error('Cấu hình địa chỉ API không hợp lệ');
+  }
   const token = localStorage.getItem('geark_token');
   const guestId = getOrCreateGuestId();
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
@@ -28,15 +36,25 @@ export async function request(endpoint, options = {}) {
     ...options.headers,
   };
 
-  const url = endpoint.startsWith('http') ? endpoint : `${API_BASE_URL}${endpoint}`;
+  const url = `${API_BASE_URL}${endpoint}`;
 
   try {
     const res = await fetch(url, {
       ...options,
       headers,
+      redirect: 'error',
     });
 
-    const data = await res.json().catch(() => ({}));
+    if (res.status === 204) return null;
+    let data;
+    try {
+      if (!res.headers.get('content-type')?.includes('application/json')) throw new Error();
+      data = await res.json();
+    } catch {
+      const error = new Error('Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại sau.');
+      error.status = res.ok ? 502 : res.status;
+      throw error;
+    }
 
     if (!res.ok) {
       const errorMsg = data?.message || data?.error || `Lỗi máy chủ (${res.status})`;
@@ -48,18 +66,10 @@ export async function request(endpoint, options = {}) {
 
     return data;
   } catch (err) {
-    if (err.name === 'TypeError' && err.message.includes('fetch')) {
-      // In case dev server proxy hasn't started or port 5000 directly
-      console.warn(`[API Client] Fetch failed on ${url}, attempting direct fallback to http://localhost:5000${endpoint}`);
-      if (!url.startsWith('http://localhost:5000')) {
-        const directRes = await fetch(`http://localhost:5000${endpoint}`, {
-          ...options,
-          headers,
-        });
-        const directData = await directRes.json().catch(() => ({}));
-        if (!directRes.ok) throw new Error(directData.message || 'Lỗi kết nối Backend');
-        return directData;
-      }
+    if (err.name === 'TypeError') {
+      const error = new Error('Không thể kết nối máy chủ. Vui lòng thử lại.');
+      error.status = 0;
+      throw error;
     }
     throw err;
   }

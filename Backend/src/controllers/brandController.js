@@ -1,3 +1,4 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { slugify, successResponse, errorResponse } = require('../utils/helpers');
 
@@ -83,7 +84,7 @@ async function createBrand(req, res, next) {
 // [PUT] /api/brands/:id (Admin only)
 async function updateBrand(req, res, next) {
   try {
-    const brandId = BigInt(req.params.id);
+    const brandId = parseId(req.params.id);
     const { brand_name, slug } = req.body;
 
     const existing = await prisma.brand.findUnique({
@@ -113,7 +114,7 @@ async function updateBrand(req, res, next) {
 // [DELETE] /api/brands/:id (Admin only)
 async function deleteBrand(req, res, next) {
   try {
-    const brandId = BigInt(req.params.id);
+    const brandId = parseId(req.params.id);
 
     const productCount = await prisma.product.count({
       where: { brand_id: brandId },

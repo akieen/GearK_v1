@@ -1,39 +1,26 @@
-function notFoundHandler(req, res, next) {
-  res.status(404).json({
-    success: false,
-    message: `Không tìm thấy endpoint: [${req.method}] ${req.originalUrl}`
-  });
+function notFoundHandler(req, res) {
+  res.status(404).json({ success: false, message: 'Không tìm thấy endpoint' });
 }
 
 function errorHandler(err, req, res, next) {
-  console.error('[Error Details]:', err);
-
-  // Handle MySQL specific errors
-  if (err.code === 'ER_DUP_ENTRY') {
-    return res.status(409).json({
-      success: false,
-      message: 'Dữ liệu bị trùng lặp (ví dụ: email, slug hoặc mã đã tồn tại)',
-      detail: err.sqlMessage
-    });
-  }
-
-  if (err.code === 'ER_NO_REFERENCED_ROW_2' || err.code === 'ER_ROW_IS_REFERENCED_2') {
-    return res.status(400).json({
-      success: false,
-      message: 'Lỗi ràng buộc khóa ngoại (foreign key constraint) trong cơ sở dữ liệu',
-      detail: err.sqlMessage
-    });
-  }
-
-  const statusCode = err.statusCode || 500;
-  res.status(statusCode).json({
-    success: false,
-    message: err.message || 'Lỗi hệ thống máy chủ nội bộ',
-    stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
-  });
+  if (res.headersSent) return next(err);
+  const knownErrors = {
+    P2002: [409, 'Dữ liệu đã tồn tại'],
+    ER_DUP_ENTRY: [409, 'Dữ liệu đã tồn tại'],
+    P2003: [409, 'Dữ liệu đang được tham chiếu hoặc tham chiếu không hợp lệ'],
+    ER_NO_REFERENCED_ROW_2: [409, 'Tham chiếu dữ liệu không hợp lệ'],
+    ER_ROW_IS_REFERENCED_2: [409, 'Dữ liệu đang được sử dụng, không thể xoá'],
+    P2025: [404, 'Không tìm thấy dữ liệu'],
+    P2034: [409, 'Dữ liệu vừa thay đổi, vui lòng thử lại'],
+  };
+  const known = knownErrors[err.code];
+  const requestedStatus = err.statusCode ?? err.status;
+  const status = known?.[0] ?? (Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus <= 599 ? requestedStatus : 500);
+  // Never log the error object: Prisma/SMTP/payment errors can contain secrets.
+  if (status >= 500) console.error('[API error]', { status });
+  const message = known?.[1] || (status >= 500 ? 'Lỗi hệ thống máy chủ, vui lòng thử lại sau' :
+    err.type === 'entity.parse.failed' ? 'Nội dung JSON không hợp lệ' : err.message || 'Yêu cầu không hợp lệ');
+  return res.status(status).json({ success: false, message });
 }
 
-module.exports = {
-  notFoundHandler,
-  errorHandler
-};
+module.exports = { notFoundHandler, errorHandler };

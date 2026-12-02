@@ -2,18 +2,19 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { authApi } from '../api/authApi';
 import { useToast } from './ToastContext';
 import { mergeGuestProfileOnLogin } from '../utils/tracker';
+import chatbotApi from '../api/chatbotApi';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('geark_user');
-    return saved ? JSON.parse(saved) : null;
+    return null; // Identity and roles are loaded from the server, never trusted from storage.
   });
   const [token, setToken] = useState(() => localStorage.getItem('geark_token') || null);
   const [loading, setLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState('login'); // 'login' | 'register'
+  const [demoAccountsEnabled, setDemoAccountsEnabled] = useState(false);
   const toast = useToast();
 
   const fetchProfile = useCallback(async () => {
@@ -28,8 +29,7 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('geark_user', JSON.stringify(res.data));
       }
     } catch (err) {
-      console.warn('Phiên đăng nhập đã hết hạn hoặc không hợp lệ');
-      logout();
+      if (err.status === 401 || err.status === 403) logout();
     } finally {
       setLoading(false);
     }
@@ -38,6 +38,12 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
+
+  useEffect(() => {
+    chatbotApi.getDemoAccountsStatus()
+      .then((res) => setDemoAccountsEnabled(Boolean(res?.data?.enabled)))
+      .catch(() => setDemoAccountsEnabled(false));
+  }, []);
 
   const login = async (email, password) => {
     try {
@@ -194,7 +200,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Quick 1-click login for grading/demo
-  const quickLogin = async (role = 'customer') => {
+  const quickLogin = demoAccountsEnabled ? async (role = 'customer') => {
     const creds = {
       admin: { email: 'admin@geark.vn', pass: 'admin123' },
       staff: { email: 'staff@geark.vn', pass: 'staff123' },
@@ -202,7 +208,7 @@ export const AuthProvider = ({ children }) => {
     };
     const cred = creds[role] || creds.customer;
     return await login(cred.email, cred.pass);
-  };
+  } : undefined;
 
   const openAuthModal = (mode = 'login') => {
     setAuthModalMode(mode);
@@ -237,6 +243,7 @@ export const AuthProvider = ({ children }) => {
         resetPassword,
         logout,
         quickLogin,
+        demoAccountsEnabled,
         authModalOpen,
         authModalMode,
         setAuthModalMode,

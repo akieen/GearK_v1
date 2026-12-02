@@ -1,9 +1,10 @@
+const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 
 // 1. Khách hàng tạo yêu cầu bảo hành cho một sản phẩm trong đơn hàng đã hoàn tất
 exports.createClaim = async (req, res) => {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const { order_id, order_item_id, product_name, serial_number, issue_description, image_urls } = req.body;
 
     if (!order_id || !issue_description?.trim()) {
@@ -15,7 +16,7 @@ exports.createClaim = async (req, res) => {
 
     // Kiểm tra đơn hàng
     const order = await prisma.order.findUnique({
-      where: { order_id: BigInt(order_id) },
+      where: { order_id: parseId(order_id) },
       include: {
         items: {
           include: {
@@ -48,7 +49,7 @@ exports.createClaim = async (req, res) => {
     let finalProductName = product_name?.trim();
 
     if (order_item_id) {
-      selectedItem = order.items.find(i => i.order_item_id === BigInt(order_item_id));
+      selectedItem = order.items.find(i => i.order_item_id === parseId(order_item_id));
       if (!selectedItem) {
         return res.status(400).json({ success: false, message: 'Sản phẩm không thuộc đơn hàng này' });
       }
@@ -56,7 +57,7 @@ exports.createClaim = async (req, res) => {
       // Kiểm tra xem sản phẩm này đã có yêu cầu nào đang trong tiến trình xử lý chưa
       const existingClaim = await prisma.warrantyClaim.findFirst({
         where: {
-          order_item_id: BigInt(order_item_id),
+          order_item_id: parseId(order_item_id),
           status: { in: ['pending', 'approved', 'repairing'] }
         }
       });
@@ -91,8 +92,8 @@ exports.createClaim = async (req, res) => {
 
     const claim = await prisma.warrantyClaim.create({
       data: {
-        order_id: BigInt(order_id),
-        order_item_id: order_item_id ? BigInt(order_item_id) : null,
+        order_id: parseId(order_id),
+        order_item_id: order_item_id ? parseId(order_item_id) : null,
         user_id: userId,
         product_name: finalProductName,
         serial_number: serial_number ? serial_number.trim() : null,
@@ -116,7 +117,7 @@ exports.createClaim = async (req, res) => {
 // 2. Khách hàng xem danh sách yêu cầu bảo hành của mình
 exports.getMyClaims = async (req, res) => {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
     const claims = await prisma.warrantyClaim.findMany({
       where: { user_id: userId },
       include: {
@@ -155,7 +156,7 @@ exports.getMyClaims = async (req, res) => {
 // 3. Khách hàng lấy danh sách các sản phẩm đủ điều kiện bảo hành (từ các đơn hàng đã completed)
 exports.getEligibleItems = async (req, res) => {
   try {
-    const userId = BigInt(req.user.user_id);
+    const userId = parseId(req.user.user_id);
 
     // Lấy các đơn hàng đã hoàn tất của user
     const orders = await prisma.order.findMany({
@@ -252,7 +253,7 @@ exports.getAllClaims = async (req, res) => {
       ];
 
       if (!isNaN(numQuery)) {
-        where.OR.push({ claim_id: BigInt(numQuery) });
+        where.OR.push({ claim_id: parseId(numQuery) });
       }
     }
 
@@ -343,7 +344,7 @@ exports.getAllClaims = async (req, res) => {
 // 5. Admin / Staff cập nhật trạng thái & ghi chú bảo hành
 exports.updateClaimStatus = async (req, res) => {
   try {
-    const claimId = BigInt(req.params.id);
+    const claimId = parseId(req.params.id);
     const { status, admin_note } = req.body;
 
     const validStatuses = ['pending', 'approved', 'repairing', 'completed', 'rejected'];
