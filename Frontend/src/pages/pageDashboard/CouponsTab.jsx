@@ -27,6 +27,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/Delete';
 
 import AdminPagination from '../../components/common/AdminPagination';
+import { CouponConditionsFields, emptyCouponConditions } from './CouponConditionsFields';
 
 export default function CouponsTab({
   coupons = [],
@@ -49,6 +50,9 @@ export default function CouponsTab({
   handleDeleteCoupon,
   Icons,
 }) {
+  const [newConditions, setNewConditions] = useState(emptyCouponConditions);
+  const [editConditions, setEditConditions] = useState(emptyCouponConditions);
+  const [creating, setCreating] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState(null);
   const [editCode, setEditCode] = useState('');
   const [editType, setEditType] = useState('percent');
@@ -78,6 +82,7 @@ export default function CouponsTab({
 
   const startEdit = (cpn) => {
     setEditingCoupon(cpn);
+    setEditConditions({ min_order_amount: cpn.min_order_amount ?? '', max_discount_amount: cpn.max_discount_amount ?? '', per_user_limit: cpn.per_user_limit ?? '', scope_type: cpn.scope_type || 'all', scope_ids: cpn.scope_ids || [] });
     setEditCode(cpn.coupon_code || '');
     setEditType(cpn.discount_type || 'percent');
     setEditValue(cpn.discount_value || '');
@@ -91,6 +96,7 @@ export default function CouponsTab({
     if (!editingCoupon) return;
     setUpdating(true);
     const success = await handleUpdateCoupon(editingCoupon.coupon_id, {
+      ...editConditions,
       coupon_code: editCode.trim().toUpperCase(),
       discount_type: editType,
       discount_value: parseFloat(editValue),
@@ -120,7 +126,13 @@ export default function CouponsTab({
           <Typography sx={{ fontSize: 15, fontWeight: 800 }}>Tạo mã giảm giá mới</Typography>
         </Stack>
 
-        <Box component="form" onSubmit={handleCreateCoupon}>
+        <Box component="form" onSubmit={async (e) => {
+          e.preventDefault();
+          if (creating) return;
+          setCreating(true);
+          try { if (await handleCreateCoupon(e, newConditions)) setNewConditions(emptyCouponConditions()); }
+          finally { setCreating(false); }
+        }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 1.75, mb: 1.75 }}>
             <Box>
               <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 0.75 }}>Mã Voucher *</Typography>
@@ -154,13 +166,14 @@ export default function CouponsTab({
               <TextField fullWidth size="small" type="date" value={newEndDate} onChange={(e) => setNewEndDate(e.target.value)} />
             </Box>
           </Box>
+          <CouponConditionsFields value={newConditions} onChange={setNewConditions} />
           <Stack direction="row" justifyContent="flex-end">
-            <Button type="submit" variant="contained">Tạo mã giảm giá</Button>
+            <Button type="submit" variant="contained" disabled={creating || (newConditions.scope_type !== 'all' && !newConditions.scope_ids.length)}>{creating ? 'Đang tạo...' : 'Tạo mã giảm giá'}</Button>
           </Stack>
         </Box>
       </Paper>
 
-      <Dialog open={Boolean(editingCoupon)} onClose={() => setEditingCoupon(null)} fullScreen={isMobile} maxWidth="xs" fullWidth>
+      <Dialog open={Boolean(editingCoupon)} onClose={() => setEditingCoupon(null)} fullScreen={isMobile} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, fontSize: 16 }}>
           Chỉnh sửa mã: {editingCoupon?.coupon_code}
           <IconButton size="small" onClick={() => setEditingCoupon(null)}><CloseIcon fontSize="small" /></IconButton>
@@ -198,10 +211,11 @@ export default function CouponsTab({
                 <TextField fullWidth size="small" type="date" value={editEnd} onChange={(e) => setEditEnd(e.target.value)} />
               </Box>
             </Box>
+            <CouponConditionsFields value={editConditions} onChange={setEditConditions} />
           </DialogContent>
           <DialogActions sx={{ p: 2 }}>
             <Button variant="outlined" color="inherit" onClick={() => setEditingCoupon(null)}>Hủy</Button>
-            <Button type="submit" variant="contained" disabled={updating}>{updating ? 'Đang lưu...' : 'Lưu thay đổi'}</Button>
+            <Button type="submit" variant="contained" disabled={updating || (editConditions.scope_type !== 'all' && !editConditions.scope_ids.length)}>{updating ? 'Đang lưu...' : 'Lưu thay đổi'}</Button>
           </DialogActions>
         </Box>
       </Dialog>
@@ -240,6 +254,12 @@ export default function CouponsTab({
                       </Typography>
                       <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
                         {cpn.discount_type === 'percent' ? 'Phần trăm' : 'Cố định'}
+                      </Typography>
+                      <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>
+                        Đơn từ {formatPrice(cpn.min_order_amount || 0)}
+                        {cpn.max_discount_amount != null && <><br />Giảm tối đa {formatPrice(cpn.max_discount_amount)}</>}
+                        {cpn.per_user_limit != null && <><br />{cpn.per_user_limit} lượt/khách</>}
+                        <br />{cpn.scope_type === 'products' ? `${cpn.scope_ids?.length || 0} sản phẩm` : cpn.scope_type === 'categories' ? `${cpn.scope_ids?.length || 0} danh mục` : 'Toàn bộ sản phẩm'}
                       </Typography>
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>

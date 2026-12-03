@@ -211,6 +211,12 @@ model Coupon {
   start_date     DateTime?          @default(now()) @db.DateTime(0)
   end_date       DateTime?          @db.DateTime(0)
   used_count     Int                @default(0) @db.UnsignedInt
+  min_order_amount Decimal          @default(0) @db.Decimal(15, 2)
+  max_discount_amount Decimal?      @db.Decimal(15, 2)
+  per_user_limit Int?               @db.UnsignedInt
+  scope_type     String             @default("all") @db.VarChar(20)
+  scope_ids      Json?
+  revision       Int                @default(0) @db.UnsignedInt
 
   order_coupons OrderCoupon[]
 

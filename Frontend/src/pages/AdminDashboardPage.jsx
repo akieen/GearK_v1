@@ -386,7 +386,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
     handleTabChange('inventory');
   };
 
-  const handleCreateCoupon = async (e) => {
+  const handleCreateCoupon = async (e, conditions = {}) => {
     e.preventDefault();
     if (!newCouponCode || !newDiscountVal) return;
     if (newStartDate && newEndDate && new Date(newStartDate) > new Date(newEndDate)) {
@@ -394,6 +394,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
     }
     try {
       const res = await couponApi.createCoupon({
+        ...conditions,
         coupon_code: newCouponCode.trim().toUpperCase(),
         discount_type: newDiscountType,
         discount_value: parseFloat(newDiscountVal),
@@ -405,6 +406,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
         toast.success(`Đã tạo mã ${newCouponCode.toUpperCase()}!`);
         setNewCouponCode(''); setNewDiscountVal(''); setNewUsageLimit(''); setNewStartDate(''); setNewEndDate('');
         fetchCoupons();
+        return true;
       }
     } catch (err) {
       toast.error(err.message || 'Lỗi tạo mã giảm giá');

@@ -1,4 +1,4 @@
-const { validatePrices, validateCouponValues } = require('../utils/commerceValidation');
+const { validatePrices } = require('../utils/commerceValidation');
 const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { changeStock } = require('../services/stockService');
@@ -7,7 +7,7 @@ const { generateOrderCode, successResponse, errorResponse, validatePhone } = req
 const { sendOrderSuccessMail } = require('../services/mailService');
 const { trackEvent } = require('../services/personalizationService');
 const { invalidateCatalogCache } = require('../services/productCatalogCache');
-const { COMBO_COUPON_CODE, checkComboCouponEligibility } = require('../utils/comboHelper');
+const { evaluateCoupon } = require('../services/couponService');
 
 // Core order creation logic reusable by createOrder and VNPay payment callback
 async function executeOrderCreation(tx, {
@@ -113,7 +113,7 @@ async function executeOrderCreation(tx, {
     const variant = await tx.productVariant.findUnique({
       where: { variant_id },
       include: {
-        product: { select: { product_name: true, status: true } },
+        product: { select: { product_name: true, status: true, category_id: true } },
       },
     });
 
@@ -139,6 +139,7 @@ async function executeOrderCreation(tx, {
     itemsToInsert.push({
       variant_id: variant.variant_id,
       product_id: variant.product_id,
+      category_id: variant.product.category_id,
       product_name: variant.product.product_name,
       variant_name: variant.variant_name,
       unit_price: unitPrice,
@@ -159,56 +160,16 @@ async function executeOrderCreation(tx, {
     });
 
     if (!cp) throw Object.assign(new Error('Mã giảm giá không tồn tại'), { status: 400 });
-    validateCouponValues(cp.discount_type, cp.discount_value, cp.usage_limit);
-    if (cp) {
-      const now = new Date();
-      if (cp.start_date && new Date(cp.start_date) > now) {
-        const err = new Error(
-          `Mã giảm giá chưa đến ngày có hiệu lực (bắt đầu từ ${new Date(cp.start_date).toLocaleDateString('vi-VN')})`
-        );
-        err.status = 400;
-        throw err;
-      }
-      if (cp.end_date && new Date(cp.end_date) < now) {
-        const err = new Error('Mã giảm giá đã hết hạn sử dụng');
-        err.status = 400;
-        throw err;
-      }
-      if (cp.usage_limit !== null && cp.used_count >= cp.usage_limit) {
-        const err = new Error('Mã giảm giá đã hết lượt sử dụng');
-        err.status = 400;
-        throw err;
-      }
-
-      if (cp.coupon_code === COMBO_COUPON_CODE) {
-        const comboCheck = await checkComboCouponEligibility(
-          tx,
-          itemsToInsert.map((it) => it.variant_id)
-        );
-        if (!comboCheck.eligible) {
-          const err = new Error(comboCheck.message);
-          err.status = 400;
-          throw err;
-        }
-      }
-
-      appliedCouponId = cp.coupon_id;
-      if (cp.discount_type === 'percent') {
-        discountAmount = (subtotal * Number(cp.discount_value)) / 100;
-      } else {
-        discountAmount = Number(cp.discount_value);
-      }
-      discountAmount = Math.min(discountAmount, subtotal);
-      if (discountAmount > 0) {
-        const claimed = await tx.coupon.updateMany({
-          where: { coupon_id: cp.coupon_id, used_count: cp.used_count, usage_limit: cp.usage_limit,
-            discount_type: cp.discount_type, discount_value: cp.discount_value,
-            start_date: cp.start_date, end_date: cp.end_date },
-          data: { used_count: { increment: 1 } },
-        });
-        if (claimed.count !== 1) throw Object.assign(new Error('Mã giảm giá vừa thay đổi, vui lòng thử lại'), { status: 409 });
-      }
-    }
+    const evaluation = await evaluateCoupon(tx, cp, itemsToInsert, parsedUserId);
+    discountAmount = evaluation.discount_amount;
+    appliedCouponId = cp.coupon_id;
+    // Revision prevents concurrent uses, cancellation/reuse and admin edits from
+    // bypassing customer limits. A failed claim rolls the whole order back.
+    const claimed = await tx.coupon.updateMany({
+      where: { coupon_id: cp.coupon_id, used_count: cp.used_count, revision: cp.revision },
+      data: { used_count: { increment: 1 }, revision: { increment: 1 } },
+    });
+    if (claimed.count !== 1) throw Object.assign(new Error('Mã giảm giá vừa thay đổi, vui lòng thử lại'), { status: 409 });
   }
 
   const totalAmount = Math.round(Math.max(0, subtotal - discountAmount) * 100) / 100;

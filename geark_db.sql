@@ -206,7 +206,13 @@ CREATE TABLE `coupons` (
   `usage_limit` int UNSIGNED DEFAULT NULL,
   `start_date` datetime DEFAULT CURRENT_TIMESTAMP,
   `end_date` datetime DEFAULT NULL,
-  `used_count` int UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Số lần đã sử dụng'
+  `used_count` int UNSIGNED NOT NULL DEFAULT '0' COMMENT 'Số lần đã sử dụng',
+  `min_order_amount` decimal(15,2) NOT NULL DEFAULT 0,
+  `max_discount_amount` decimal(15,2) DEFAULT NULL,
+  `per_user_limit` int UNSIGNED DEFAULT NULL,
+  `scope_type` varchar(20) NOT NULL DEFAULT 'all',
+  `scope_ids` json DEFAULT NULL,
+  `revision` int UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 --
