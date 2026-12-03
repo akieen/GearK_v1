@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import Grid from '@mui/material/Grid';
@@ -52,7 +52,9 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [orderNotes, setOrderNotes] = useState('');
   const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponResult, setAppliedCoupon] = useState(null);
+  const couponCartKey = JSON.stringify([user?.user_id, cartTotal, (cart.items || []).map((item) => [item.variant_id, item.quantity, item.price, item.sale_price])]);
+  const appliedCoupon = couponResult?.cart_key === couponCartKey ? couponResult : null;
   const [validatingCoupon, setValidatingCoupon] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -61,13 +63,16 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
     fetchCart();
   }, [fetchCart]);
 
+  const autoCouponAttempt = useRef('');
   useEffect(() => {
     const searchQs = (window.location.search || '').replace(/^\?/, '');
     const hash = window.location.hash || '';
     const hashQs = hash.includes('?') ? hash.split('?')[1] : '';
     const sp = new URLSearchParams(searchQs || hashQs);
     const cCode = initialCoupon || sp.get('coupon');
-    if (cCode && !appliedCoupon && cart.items && cart.items.length > 0) {
+    const attemptKey = JSON.stringify([cCode, couponCartKey]);
+    if (cCode && !appliedCoupon && cart.items && cart.items.length > 0 && autoCouponAttempt.current !== attemptKey) {
+      autoCouponAttempt.current = attemptKey;
       setCouponCode(cCode);
       const itemsPayload = cart.items.map((it) => ({
         variant_id: it.variant_id,
@@ -77,14 +82,14 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
         .validateCoupon(cCode, cartTotal || 1, itemsPayload)
         .then((res) => {
           if (res.success && res.data) {
-            setAppliedCoupon(res.data);
+            setAppliedCoupon({ ...res.data, cart_key: couponCartKey });
           }
         })
         .catch(() => {
           setAppliedCoupon(null);
         });
     }
-  }, [initialCoupon, cartTotal, appliedCoupon, cart.items]);
+  }, [initialCoupon, cartTotal, appliedCoupon, cart.items, couponCartKey]);
 
   useEffect(() => {
     if (!user) {
@@ -173,7 +178,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
       }));
       const res = await couponApi.validateCoupon(couponCode.trim(), cartTotal, itemsPayload);
       if (res.success && res.data) {
-        setAppliedCoupon(res.data);
+        setAppliedCoupon({ ...res.data, cart_key: couponCartKey });
         toast.success(`Áp dụng mã ${couponCode.toUpperCase()} thành công!`);
       }
     } catch (err) {

@@ -29,7 +29,9 @@ export const CartPage = ({ onNavigate }) => {
   const toast = useToast();
 
   const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponResult, setAppliedCoupon] = useState(null);
+  const couponCartKey = JSON.stringify([cart.cart_id, cartTotal, (cart.items || []).map((item) => [item.variant_id, item.quantity, item.price, item.sale_price])]);
+  const appliedCoupon = couponResult?.cart_key === couponCartKey ? couponResult : null;
   const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   // Tính tổng tiền các sản phẩm
@@ -54,12 +56,13 @@ export const CartPage = ({ onNavigate }) => {
       }));
       const res = await couponApi.validateCoupon(couponCode.trim(), subtotal, cartItemsPayload);
       if (res?.success && res.data) {
-        setAppliedCoupon(res.data);
+        setAppliedCoupon({ ...res.data, cart_key: couponCartKey });
         toast.success(`Áp dụng mã ${couponCode.toUpperCase()} thành công!`);
       } else {
         toast.error(res?.message || 'Mã giảm giá không hợp lệ');
       }
     } catch (err) {
+      setAppliedCoupon(null);
       toast.error(err?.message || 'Mã giảm giá không tồn tại hoặc đã hết hạn');
     } finally {
       setValidatingCoupon(false);

@@ -59,7 +59,7 @@ async function transitionOrder(tx, { orderId, actorId, customer = false, orderSt
     for (const coupon of order.coupons) {
       const released = await tx.coupon.updateMany({
         where: { coupon_id: coupon.coupon_id, used_count: { gt: 0 } },
-        data: { used_count: { decrement: 1 } },
+        data: { used_count: { decrement: 1 }, revision: { increment: 1 } },
       });
       if (released.count !== 1) fail('Lượt dùng coupon không khớp; cần đối soát trước khi huỷ');
     }

@@ -1,0 +1,7 @@
+ALTER TABLE `coupons`
+  ADD COLUMN `min_order_amount` DECIMAL(15,2) NOT NULL DEFAULT 0,
+  ADD COLUMN `max_discount_amount` DECIMAL(15,2) NULL,
+  ADD COLUMN `per_user_limit` INT UNSIGNED NULL,
+  ADD COLUMN `scope_type` VARCHAR(20) NOT NULL DEFAULT 'all',
+  ADD COLUMN `scope_ids` JSON NULL,
+  ADD COLUMN `revision` INT UNSIGNED NOT NULL DEFAULT 0;

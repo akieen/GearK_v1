@@ -1,6 +1,7 @@
 import request from './client';
 
 export const couponApi = {
+  getScopeOptions: (type, search, ids = []) => request(`/coupons/scope-options?${new URLSearchParams({ type, search, ids: ids.join(',') })}`),
   validateCoupon: (coupon_code, total_amount, items = null) =>
     request('/coupons/validate', {
       method: 'POST',

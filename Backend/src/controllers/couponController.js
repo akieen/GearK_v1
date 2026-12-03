@@ -2,7 +2,7 @@ const { validateCouponValues } = require('../utils/commerceValidation');
 const { parseId } = require('../utils/parseId');
 const prisma = require('../config/prisma');
 const { successResponse, errorResponse } = require('../utils/helpers');
-const { COMBO_COUPON_CODE, checkComboCouponEligibility } = require('../utils/comboHelper');
+const { normalizeConditions, validateScope, resolveCouponLines, evaluateCoupon } = require('../services/couponService');
 
 // Helper to parse date params safely into Date object
 function parseDateParam(dateInput, isEndOfDay = false) {
@@ -30,6 +30,25 @@ function parseDateParam(dateInput, isEndOfDay = false) {
 }
 
 // [GET] /api/coupons (Admin only or public list)
+async function getScopeOptions(req, res, next) {
+  try {
+    const products = req.query.type === 'products';
+    if (!products && req.query.type !== 'categories') return errorResponse(res, 'Phạm vi không hợp lệ', 400);
+    const ids = req.query.ids ? String(req.query.ids).split(',') : [];
+    if (ids.length > 500) return errorResponse(res, 'Tối đa 500 mục', 400);
+    const idField = products ? 'product_id' : 'category_id';
+    const nameField = products ? 'product_name' : 'category_name';
+    const model = prisma[products ? 'product' : 'category'];
+    const select = { [idField]: true, [nameField]: true };
+    const [selected, matches] = await Promise.all([
+      ids.length ? model.findMany({ where: { [idField]: { in: ids.map(parseId) } }, select }) : [],
+      model.findMany({ where: { [nameField]: { contains: String(req.query.search || '').slice(0, 255) } }, select, take: 50, orderBy: { [nameField]: 'asc' } }),
+    ]);
+    const unique = new Map([...selected, ...matches].map((row) => [String(row[idField]), { id: String(row[idField]), label: row[nameField] }]));
+    return successResponse(res, [...unique.values()]);
+  } catch (error) { next(error); }
+}
+
 async function getCoupons(req, res, next) {
   try {
     const coupons = await prisma.coupon.findMany({
@@ -44,87 +63,18 @@ async function getCoupons(req, res, next) {
 // [POST] /api/coupons/validate
 async function validateCoupon(req, res, next) {
   try {
-    const { coupon_code, total_amount = 0, items, variant_ids } = req.body;
-
-    if (!coupon_code) {
-      return errorResponse(res, 'Vui lòng nhập mã giảm giá', 400);
+    const { coupon_code, items } = req.body;
+    if (typeof coupon_code !== 'string' || !coupon_code.trim()) return errorResponse(res, 'Vui lòng nhập mã giảm giá', 400);
+    const coupon = await prisma.coupon.findUnique({ where: { coupon_code: coupon_code.trim().toUpperCase() } });
+    if (!coupon) return errorResponse(res, 'Mã giảm giá không tồn tại', 404);
+    let cartItems = items;
+    if (cartItems === undefined && req.user?.user_id) {
+      const cart = await prisma.cart.findUnique({ where: { user_id: parseId(req.user.user_id) }, include: { items: true } });
+      cartItems = cart?.items;
     }
-
-    const normalizedCode = coupon_code.trim().toUpperCase();
-    const coupon = await prisma.coupon.findUnique({
-      where: { coupon_code: normalizedCode },
-    });
-
-    if (!coupon) {
-      return errorResponse(res, 'Mã giảm giá không hợp lệ hoặc không tồn tại', 404);
-    }
-
-    validateCouponValues(coupon.discount_type, coupon.discount_value, coupon.usage_limit);
-    const now = new Date();
-
-    // 1. Kiểm tra ngày bắt đầu hiệu lực
-    if (coupon.start_date && new Date(coupon.start_date) > now) {
-      return errorResponse(res, `Mã giảm giá chưa đến ngày có hiệu lực (bắt đầu từ ${new Date(coupon.start_date).toLocaleDateString('vi-VN')})`, 400);
-    }
-
-    // 2. Kiểm tra ngày hết hạn
-    if (coupon.end_date && new Date(coupon.end_date) < now) {
-      return errorResponse(res, `Mã giảm giá đã hết hạn sử dụng (hết hạn lúc ${new Date(coupon.end_date).toLocaleDateString('vi-VN')})`, 400);
-    }
-
-    // 3. Kiểm tra giới hạn lượt dùng
-    if (coupon.usage_limit !== null && coupon.used_count >= coupon.usage_limit) {
-      return errorResponse(res, 'Mã giảm giá đã hết lượt sử dụng', 400);
-    }
-
-    // 4. Nếu là mã Combo Góc Gaming (GEARKCOMBO), kiểm tra bắt buộc phải có >= 3 hạng mục thiết bị khác nhau
-    if (normalizedCode === COMBO_COUPON_CODE) {
-      let targetVariantIds = [];
-      if (Array.isArray(variant_ids) && variant_ids.length > 0) {
-        targetVariantIds = variant_ids;
-      } else if (Array.isArray(items) && items.length > 0) {
-        targetVariantIds = items.map((it) => it?.variant_id).filter(Boolean);
-      } else if (req.user?.user_id) {
-        const userCart = await prisma.cart.findFirst({
-          where: { user_id: parseId(req.user.user_id) },
-          orderBy: { cart_id: 'desc' },
-          include: { items: { select: { variant_id: true } } },
-        });
-        targetVariantIds = (userCart?.items || []).map((it) => it.variant_id);
-      }
-
-      const comboCheck = await checkComboCouponEligibility(prisma, targetVariantIds);
-      if (!comboCheck.eligible) {
-        return errorResponse(res, comboCheck.message, 400);
-      }
-    }
-
-    const subtotal = Number(total_amount);
-    if (!Number.isFinite(subtotal) || subtotal < 0) {
-      return errorResponse(res, 'Tổng tiền không hợp lệ', 400);
-    }
-    let discountAmount = 0;
-
-    if (coupon.discount_type === 'percent') {
-      discountAmount = (subtotal * Number(coupon.discount_value)) / 100;
-    } else {
-      discountAmount = Number(coupon.discount_value);
-    }
-
-    discountAmount = Math.min(discountAmount, subtotal);
-
-    return successResponse(res, {
-      coupon_id: coupon.coupon_id,
-      coupon_code: coupon.coupon_code,
-      discount_type: coupon.discount_type,
-      discount_value: coupon.discount_value,
-      discount_amount: discountAmount,
-      final_amount: Math.max(0, subtotal - discountAmount),
-      used_count: coupon.used_count,
-      usage_limit: coupon.usage_limit,
-      start_date: coupon.start_date,
-      end_date: coupon.end_date,
-    }, 'Áp dụng mã giảm giá thành công');
+    const lines = await resolveCouponLines(prisma, cartItems);
+    const amounts = await evaluateCoupon(prisma, coupon, lines, req.user?.user_id);
+    return successResponse(res, { ...coupon, ...amounts }, 'Áp dụng mã giảm giá thành công');
   } catch (error) {
     next(error);
   }
@@ -166,9 +116,12 @@ async function createCoupon(req, res, next) {
       return errorResponse(res, 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu', 400);
     }
 
+    const conditions = normalizeConditions(req.body);
+    await validateScope(prisma, conditions);
     const created = await prisma.coupon.create({
       data: {
         coupon_code: cleanCode,
+        ...conditions,
         discount_type,
         discount_value: Number(discount_value),
         usage_limit: limitValue,
@@ -229,10 +182,14 @@ async function updateCoupon(req, res, next) {
       : usage_limit === null || usage_limit === '' ? null : Number(usage_limit);
     validateCouponValues(type, val, limit);
 
+    const conditions = normalizeConditions(req.body, existing);
+    await validateScope(prisma, conditions);
     await prisma.coupon.update({
       where: { coupon_id: couponId },
       data: {
         coupon_code: cleanCode,
+        ...conditions,
+        revision: { increment: 1 },
         discount_type: type,
         discount_value: val,
         usage_limit: limit,
@@ -252,6 +209,7 @@ async function incrementCouponUsage(couponId) {
   await prisma.coupon.update({
     where: { coupon_id: parseId(couponId) },
     data: {
+      revision: { increment: 1 },
       used_count: {
         increment: 1,
       },
@@ -281,6 +239,7 @@ async function deleteCoupon(req, res, next) {
 }
 
 module.exports = {
+  getScopeOptions,
   getCoupons,
   validateCoupon,
   createCoupon,

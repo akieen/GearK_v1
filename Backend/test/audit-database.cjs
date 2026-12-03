@@ -58,6 +58,25 @@ async function main() {
     assert.equal((await db.productVariant.findUnique({ where: { variant_id: variant.variant_id } })).stock, 2);
     assert.equal((await db.coupon.findUnique({ where: { coupon_id: coupon.coupon_id } })).used_count, 0);
     console.log('PASS injected failure rolls back order, stock and coupon');
+    // A customer's quota must hold even when the global quota is unlimited.
+    const personal = await db.coupon.create({ data: { coupon_code: 'PERSONAL', discount_type: 'percent', discount_value: 50,
+      per_user_limit: 1, min_order_amount: 10000, max_discount_amount: 2000,
+      scope_type: 'categories', scope_ids: [String(category.category_id)], start_date: null } });
+    results = await Promise.allSettled([create({ coupon_code: 'PERSONAL' }), create({ coupon_code: 'PERSONAL', payment_method: 'VNPay', clearCart: false })]);
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+    const personalOrder = results.find((r) => r.status === 'fulfilled').value;
+    assert.equal(Number(personalOrder.total_amount), 8000);
+    await assert.rejects(create({ coupon_code: 'PERSONAL' }), /hết lượt/);
+    await runTransaction(db, (tx) => transitionOrder(tx, { orderId: personalOrder.order_id, actorId: user.user_id, customer: true, orderStatus: 'cancelled' }));
+    const reused = await create({ coupon_code: 'PERSONAL', payment_method: 'VNPay', clearCart: false });
+    assert.equal(Number(reused.discount_amount), 2000);
+    await db.vNPayTransaction.create({ data: { txn_ref: 'quota-expired', user_id: user.user_id, order_id: reused.order_id,
+      amount: 8000, order_data: '{}', created_at: new Date(Date.now() - 3600000) } });
+    await expireReservations(db);
+    assert.equal((await db.coupon.findUnique({ where: { coupon_id: personal.coupon_id } })).used_count, 0);
+    assert.equal(await db.orderCoupon.count({ where: { coupon_id: personal.coupon_id, order: { order_status: { not: 'cancelled' } } } }), 0);
+    assert.equal((await db.productVariant.findUnique({ where: { variant_id: variant.variant_id } })).stock, 2);
+    console.log('PASS scoped/capped voucher, concurrent customer limit, cancellation and VNPay expiry release');
     const reservation = await create({ payment_method: 'VNPay', clearCart: false });
     await db.vNPayTransaction.create({ data: { txn_ref: 'audit-payment', user_id: user.user_id, order_id: reservation.order_id, amount: 10000, order_data: '{}' } });
     const params = { vnp_TxnRef: 'audit-payment', vnp_Amount: '1000000', vnp_ResponseCode: '00', vnp_TransactionStatus: '00' };
