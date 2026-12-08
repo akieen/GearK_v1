@@ -21,6 +21,7 @@ const trackingRoutes = require('./trackingRoutes');
 const recommendationRoutes = require('./recommendationRoutes');
 const searchRoutes = require('./searchRoutes');
 const chatbotRoutes = require('./chatbotRoutes');
+const slideRoutes = require('./slideRoutes');
 const paymentController = require('../controllers/paymentController');
 
 // API Health Check & Database connection status
@@ -83,5 +84,6 @@ router.use('/tracking', trackingRoutes);
 router.use('/recommendations', recommendationRoutes);
 router.use('/search', searchRoutes);
 router.use('/chatbot', chatbotRoutes);
+router.use('/slides', slideRoutes);
 
 module.exports = router;

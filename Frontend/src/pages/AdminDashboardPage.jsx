@@ -39,6 +39,7 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
 import VerifiedUserOutlinedIcon from '@mui/icons-material/VerifiedUserOutlined';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
+import ViewCarouselOutlinedIcon from '@mui/icons-material/ViewCarouselOutlined';
 
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -61,6 +62,7 @@ import UsersTab from './pageDashboard/UsersTab';
 import ReviewsTab from './pageDashboard/ReviewsTab';
 import WarrantyTab from './pageDashboard/WarrantyTab';
 import ChatbotTab from './pageDashboard/ChatbotTab';
+import SlidesTab from './pageDashboard/SlidesTab';
 import AddProductModal from './pageDashboard/AddProductModal';
 import EditProductModal from './pageDashboard/EditProductModal';
 
@@ -89,6 +91,10 @@ const PATH_TO_TAB = {
   'warranties': 'warranties',
   'chatbot': 'chatbot',
   'ai-chatbot': 'chatbot',
+  'slide': 'slides',
+  'slides': 'slides',
+  'banner': 'slides',
+  'banners': 'slides',
 };
 
 const TAB_TO_PATH = {
@@ -104,6 +110,7 @@ const TAB_TO_PATH = {
   reviews: 'admin/reviews',
   warranties: 'admin/warranties',
   chatbot: 'admin/chatbot',
+  slides: 'admin/slides',
 };
 
 export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
@@ -262,6 +269,8 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
       fetchBrands();
     } else if (activeTab === 'coupons') {
       fetchCoupons();
+    } else if (activeTab === 'slides') {
+      if (products.length === 0) fetchProducts();
     }
   }, [activeTab, isStaff, fetchStats, fetchOrders, fetchProducts, fetchCategories, fetchBrands, fetchCoupons, categories.length, brands.length, products.length]);
 
@@ -576,6 +585,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
         {renderNavBtn('coupons', 'Mã giảm giá (Coupons)', <CreditCardOutlinedIcon sx={{ fontSize: 18 }} />)}
 
         {renderGroupTitle('HỆ THỐNG')}
+        {renderNavBtn('slides', 'Slide Banner Trang Chủ', <ViewCarouselOutlinedIcon sx={{ fontSize: 18 }} />)}
         {renderNavBtn(
           'chatbot',
           'AI Chatbot Tư Vấn',
@@ -770,6 +780,7 @@ export const AdminDashboardPage = ({ onNavigate, currentTab }) => {
           {activeTab === 'users' && <UsersTab user={user} isAdmin={isAdmin} toast={toast} Icons={Icons} />}
           {activeTab === 'reviews' && <ReviewsTab isAdmin={isAdmin} formatPrice={formatPrice} />}
           {activeTab === 'warranties' && <WarrantyTab isAdmin={isAdmin} formatPrice={formatPrice} Icons={Icons} />}
+          {activeTab === 'slides' && <SlidesTab products={products} onNavigate={onNavigate} />}
           {activeTab === 'chatbot' && isAdmin && <ChatbotTab toast={toast} onNavigate={onNavigate} />}
         </Box>
       </Box>
