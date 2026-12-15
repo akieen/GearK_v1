@@ -562,9 +562,9 @@ export default function UsersTab({ user, isAdmin = true, toast }) {
             <TableHead>
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                 <TableCell sx={{ fontWeight: 700, fontSize: 13 }}>Hành động / Phân hệ chức năng</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#DC2626 !important' }}>👑 Admin (Quản trị viên)</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#4F46E5 !important' }}>👔 Staff (Nhân viên)</TableCell>
-                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#059669 !important' }}>🛒 Customer (Khách hàng)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#DC2626 !important' }}> Admin (Quản trị viên)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#4F46E5 !important' }}> Staff (Nhân viên)</TableCell>
+                <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#059669 !important' }}> Customer (Khách hàng)</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>

@@ -211,7 +211,7 @@ export const OrderSuccessPage = ({ orderData, orderCode, onNavigate }) => {
                         }}
                       />
                       <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
-                        ({activeOrder?.payment_method ? activeOrder.payment_method.toUpperCase() : 'COD'})
+                        ({(activeOrder?.payment_method || activeOrder?.payments?.[0]?.payment_method || 'COD').toUpperCase()})
                       </Typography>
                     </Box>
                   </Box>

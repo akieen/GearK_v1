@@ -520,6 +520,7 @@ async function getOrderDetail(req, res, next) {
       recipient_name: order.address?.recipient_name || order.user?.full_name || '',
       recipient_phone: order.address?.recipient_phone || '',
       street_address: order.address?.street_address || '',
+      payment_method: order.payments[0]?.payment_method || 'COD',
       items,
       payments: order.payments,
       history,
