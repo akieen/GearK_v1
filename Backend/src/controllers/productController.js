@@ -228,6 +228,7 @@ async function getProductBySlug(req, res, next) {
           specs = null;
         }
       }
+      if (specs && typeof specs === 'object') delete specs.pc_compatibility;
       return {
         ...v,
         specifications: specs,
@@ -735,6 +736,7 @@ function parseVariantSpecsObject(rawSpecs) {
   if (parsed && typeof parsed === 'object') {
     const out = {};
     Object.entries(parsed).forEach(([k, v]) => {
+      if (k === 'pc_compatibility') return;
       if (k && v !== null && v !== undefined && String(v).trim() !== '') {
         out[String(k).trim()] = typeof v === 'object' ? JSON.stringify(v) : String(v);
       }

@@ -960,6 +960,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
             ))}
 
             <Stack direction="row" spacing={1.5} sx={{ ml: 'auto', alignItems: 'center', flexShrink: 0 }}>
+              <Button size="small" startIcon={<BuildIcon />} onClick={() => onNavigate('build-pc')} variant={currentRoute === 'build-pc' ? 'contained' : 'outlined'} sx={{ whiteSpace: 'nowrap', fontWeight: 800 }}>Build PC</Button>
               <Button
                 size="small"
                 startIcon={<BuildIcon sx={{ fontSize: 16 }} />}
@@ -1059,6 +1060,7 @@ export const Header = ({ onNavigate, currentRoute, categories = [] }) => {
           <Stack spacing={0.5} sx={{ mb: 2 }}>
             {[
               { label: '🏠 Trang chủ', route: 'home' },
+              { label: '🖥️ Build PC', route: 'build-pc' },
               { label: '🛠️ Build Góc Gaming (-5%)', route: 'setup-builder' },
               { label: `⚖️ So sánh thông số (${compareCount})`, route: 'compare' },
               { label: '🔥 Tất cả sản phẩm', route: 'products' },

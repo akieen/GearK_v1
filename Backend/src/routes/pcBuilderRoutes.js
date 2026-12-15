@@ -1,0 +1,14 @@
+const router = require('express').Router();
+const controller = require('../controllers/pcBuilderController');
+const { verifyToken, requireRoles } = require('../middlewares/auth');
+const { rateLimit } = require('../middlewares/rateLimit');
+router.use(rateLimit({ limit: 180, windowMs: 60000 }));
+router.get('/catalog', controller.catalog);
+router.post('/validate', controller.validate);
+router.post('/suggest', rateLimit({ limit: 12, windowMs: 60000 }), controller.suggest);
+router.get('/cart', verifyToken, controller.cartStatus);
+router.post('/cart', verifyToken, controller.addToCart);
+router.delete('/cart', verifyToken, controller.detach);
+router.get('/profiles/:id', verifyToken, requireRoles('admin', 'staff'), controller.profile);
+router.put('/profiles/:id', verifyToken, requireRoles('admin', 'staff'), controller.saveProfile);
+module.exports = router;

@@ -147,7 +147,15 @@ async function updateVariant(req, res, next) {
     const updateData = {};
     if (sku !== undefined && sku.trim()) updateData.sku = sku.trim().toUpperCase();
     if (variant_name !== undefined) updateData.variant_name = variant_name.trim();
-    if (specifications !== undefined) updateData.specifications = normalizeSpecifications(specifications);
+    if (specifications !== undefined) {
+      const { parseSpecs } = require('../services/pcBuilderSchema');
+      const nextSpecs = parseSpecs(normalizeSpecifications(specifications));
+      // Compatibility is edited through the typed profile endpoint only.
+      delete nextSpecs.pc_compatibility;
+      const previousProfile = parseSpecs(existing.specifications).pc_compatibility;
+      if (previousProfile) nextSpecs.pc_compatibility = previousProfile;
+      updateData.specifications = JSON.stringify(nextSpecs);
+    }
     if (price !== undefined) updateData.price = Number(price);
     if (sale_price !== undefined) {
       updateData.sale_price = (sale_price !== null && sale_price !== '') ? Number(sale_price) : null;

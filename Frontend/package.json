@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "test:audit": "node --test test/api-client.test.mjs",
+    "test:audit": "node --test test/api-client.test.mjs test/pc-build-link.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

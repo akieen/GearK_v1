@@ -52,6 +52,8 @@ jobs:
             test "$(git rev-parse HEAD)" = "${{ github.sha }}"
             cd Backend
             npm ci --legacy-peer-deps
+            
+            npx prisma db push
             npx prisma generate
 
             pm2 restart geark-backend --update-env

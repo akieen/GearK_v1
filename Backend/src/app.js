@@ -128,6 +128,8 @@ async function resolveRouteSeoMeta(req) {
           };
         }
       }
+    } else if (cleanPath === 'build-pc' && !req.query.build) {
+      return { ...defaultMeta, title: 'Build PC · Kiểm tra tương thích linh kiện | GearK', description: 'Chọn linh kiện PC, xem ngân sách và kiểm tra tương thích theo thông số đã xác minh.' };
     } else if (cleanPath === 'setup-builder') {
       return {
         ...defaultMeta,

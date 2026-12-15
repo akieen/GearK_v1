@@ -16,6 +16,8 @@ import TableRow from '@mui/material/TableRow';
 
 import AdminPagination from '../../components/common/AdminPagination';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import CompatibilityPanel from '../../components/builder/CompatibilityPanel';
 
 const NEXT_STATUS = { pending: ['confirmed', 'cancelled'], confirmed: ['processing', 'cancelled'], processing: ['shipping', 'cancelled'], shipping: ['completed'], completed: [], cancelled: [], refunded: [] };
 function allowedStatuses(order) {
@@ -47,6 +49,7 @@ export default function OrdersTab({
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [pendingChange, setPendingChange] = useState(null);
+  const [pcReview, setPcReview] = useState(null);
 
   const displayedOrders = useMemo(() => {
     return orderFilter ? orders.filter((ord) => ord.order_status === orderFilter) : orders;
@@ -70,6 +73,15 @@ export default function OrdersTab({
 
   return (
     <Box>
+      <Dialog open={!!pcReview} onClose={() => setPcReview(null)} fullWidth maxWidth="md">
+        <DialogTitle>Bộ PC · {pcReview?.order_code}</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>Kết quả tại thời điểm đặt hàng. Cần kỹ thuật xác minh các mục còn thiếu trước khi lắp và giao máy.</Typography>
+          <CompatibilityPanel result={pcReview?.pc_build?.evaluation} />
+          {pcReview?.pc_build?.build?.items.map(i => <Typography key={i.variant_id} variant="body2" sx={{ mt: 1 }}>Biến thể #{i.variant_id} · SL {i.quantity} · {i.source === 'owned' ? 'Khách đã có (không giao)' : 'Mua mới'}</Typography>)}
+        </DialogContent>
+        <DialogActions><Button onClick={() => setPcReview(null)}>Đóng</Button></DialogActions>
+      </Dialog>
       <ConfirmDialog
         open={!!pendingChange}
         title="Xác nhận cập nhật đơn hàng"
@@ -120,7 +132,7 @@ export default function OrdersTab({
                 const statusInfo = getOrderStatusText(ord.order_status);
                 return (
                   <TableRow key={ord.order_id} hover>
-                    <TableCell sx={{ fontWeight: 800, color: 'primary.main', py: 1.75 }}>{ord.order_code}</TableCell>
+                    <TableCell sx={{ fontWeight: 800, color: 'primary.main', py: 1.75 }}>{ord.order_code}{ord.pc_build && <Button size="small" onClick={() => setPcReview(ord)}>Kiểm tra bộ PC</Button>}</TableCell>
                     <TableCell>
                       <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>{ord.recipient_name || ord.customer_name || 'Khách hàng'}</Typography>
                       <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{ord.email || ord.customer_email || '—'}</Typography>
