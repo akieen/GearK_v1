@@ -34,6 +34,7 @@ import { productApi } from '../../api/productApi';
 import { useToast } from '../../context/ToastContext';
 import ImageUploadField from '../../components/common/ImageUploadField';
 import { generateSku } from '../../utils/formatters';
+import PcProfileEditor from '../../components/builder/PcProfileEditor';
 
 const PRESETS = {
   mouse: [
@@ -107,6 +108,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
   const [editWarranty, setEditWarranty] = useState('12');
   const [editSpecsList, setEditSpecsList] = useState([]);
   const [updating, setUpdating] = useState(false);
+  const [pcVariant, setPcVariant] = useState(null);
 
   useEffect(() => {
     if (!skuManuallyEdited && showAddForm) {
@@ -580,6 +582,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
                           <Button size="small" onClick={() => handleOpenEdit(v)} sx={{ fontSize: 12, fontWeight: 700, py: 0.5, px: 1, bgcolor: '#EFF6FF', color: '#2563EB', whiteSpace: 'nowrap' }}>
                             Sửa thông số / giá
                           </Button>
+                          <Button size="small" onClick={() => setPcVariant(v)} sx={{ whiteSpace: 'nowrap' }}>Build PC</Button>
                           {isAdmin && (
                             <IconButton size="small" color="error" onClick={() => handleDeleteVariant(v.variant_id, v.variant_name)}>
                               <DeleteOutlineIcon fontSize="small" />
@@ -747,6 +750,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
           <Button variant="contained" color="secondary" onClick={() => setManagingVariantImages(null)}>Đóng</Button>
         </DialogActions>
       </Dialog>
+      {pcVariant && <PcProfileEditor variant={pcVariant} onClose={() => setPcVariant(null)} onSaved={() => fetchVariants(selectedProductId)} />}
     </Box>
   );
 }

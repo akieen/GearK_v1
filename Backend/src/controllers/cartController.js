@@ -268,6 +268,7 @@ async function clearCart(req, res, next) {
     await prisma.cartItem.deleteMany({
       where: { cart_id: cartId },
     });
+    await prisma.cart.update({ where: { cart_id: cartId }, data: { pc_build: null } });
 
     return successResponse(res, null, 'Đã làm trống giỏ hàng thành công');
   } catch (error) {

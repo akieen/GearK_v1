@@ -67,6 +67,14 @@ async function processCallback(prisma, params) {
             // Preserve a cart line changed by the customer while the gateway was open.
             await tx.cartItem.deleteMany({ where: { cart_id: cart.cart_id, variant_id: item.variant_id, quantity: item.quantity } });
           }
+            if (cart.pc_build && order.pc_build_snapshot) {
+              const current = JSON.parse(cart.pc_build);
+              const paid = JSON.parse(order.pc_build_snapshot);
+              // Do not detach a different build saved while the payment page was open.
+              if (JSON.stringify(current.build) === JSON.stringify(paid.build)) {
+                await tx.cart.updateMany({ where: { cart_id: cart.cart_id, pc_build: cart.pc_build }, data: { pc_build: null } });
+              }
+            }
         }
       }
       // Even if fulfilment was cancelled, retain the verified receipt for reconciliation.
