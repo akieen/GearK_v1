@@ -104,6 +104,12 @@ async function executeOrderCreation(tx, {
     throw err;
   }
 
+  // Re-evaluate the server-stored build for both COD and VNPay; clients cannot
+  // bypass a linked build by omitting a compatibility flag from the request.
+  const { checkCartBuild, requirePurchasable } = require('../services/pcBuilderService');
+  const pcBuild = await checkCartBuild(tx, parsedUserId, [...itemMap.values()]);
+  if (pcBuild) requirePurchasable(pcBuild.result, pcBuild.acknowledged);
+
   // 3. Validate stock & calculate subtotal
   let subtotal = 0;
   const itemsToInsert = [];
@@ -186,6 +192,7 @@ async function executeOrderCreation(tx, {
       total_amount: totalAmount,
       order_status: finalOrderStatus,
       payment_status,
+      pc_build_snapshot: pcBuild ? JSON.stringify({ build: pcBuild.build, evaluation: pcBuild.result, acknowledged: pcBuild.acknowledged }) : null,
     },
   });
 
@@ -262,6 +269,7 @@ async function executeOrderCreation(tx, {
     await tx.cartItem.deleteMany({
       where: { cart_id: userCart.cart_id, variant_id: { in: itemsToInsert.map((item) => item.variant_id) } },
     });
+    if (pcBuild) await tx.cart.update({ where: { cart_id: userCart.cart_id }, data: { pc_build: null } });
   }
 
   return {
@@ -507,6 +515,7 @@ async function getOrderDetail(req, res, next) {
 
     const result = {
       order_id: order.order_id,
+      pc_build: order.pc_build_snapshot ? JSON.parse(order.pc_build_snapshot) : null,
       user_id: order.user_id,
       address_id: order.address_id,
       order_code: order.order_code,
@@ -585,6 +594,7 @@ async function getAllOrders(req, res, next) {
 
     const formattedOrders = orders.map((o) => ({
       order_id: o.order_id,
+      pc_build: o.pc_build_snapshot ? JSON.parse(o.pc_build_snapshot) : null,
       user_id: o.user_id,
       address_id: o.address_id,
       order_code: o.order_code,

@@ -21,6 +21,7 @@ const ProductsPage = lazy(() => import('./pages/ProductsPage'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
 const ComparePage = lazy(() => import('./pages/ComparePage'));
 const SetupBuilderPage = lazy(() => import('./pages/SetupBuilderPage'));
+const PcBuilderPage = lazy(() => import('./pages/PcBuilderPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const OrderSuccessPage = lazy(() => import('./pages/OrderSuccessPage'));
@@ -100,6 +101,8 @@ const parseRoute = (pathInput) => {
     return { route: 'change-password', params };
   } else if (cleanPath === 'compare') {
     return { route: 'compare', params };
+  } else if (cleanPath === 'build-pc' && !params.build) {
+    return { route: 'build-pc', params };
   } else if (cleanPath === 'setup-builder' || cleanPath === 'build-pc' || cleanPath === 'build-gear') {
     return { route: 'setup-builder', params };
   }
@@ -116,6 +119,10 @@ const ROUTE_SEO_DEFAULTS = {
   products: {
     title: 'Danh Mục Sản Phẩm Gaming Gear & Linh Kiện | GearK',
     description: 'Khám phá trọn bộ bàn phím cơ, chuột gaming, tai nghe eSports, màn hình tần số quét cao chính hãng tại GearK.',
+  },
+  'build-pc': {
+    title: 'Build PC · Kiểm tra tương thích linh kiện | GearK',
+    description: 'Chọn linh kiện PC và kiểm tra tương thích theo thông số đã xác minh.',
   },
   cart: {
     title: 'Giỏ Hàng Của Bạn | GearK',
@@ -279,6 +286,8 @@ function AppContent() {
               onNavigate={navigate}
             />
           )}
+
+          {currentRoute === 'build-pc' && <PcBuilderPage initialBuild={routeParams.pc || ''} onNavigate={navigate} />}
 
           {currentRoute === 'cart' && (
             <CartPage onNavigate={navigate} />

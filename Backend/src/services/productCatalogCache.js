@@ -24,6 +24,7 @@ function extractSpecsText(variants = []) {
       }
       if (specObj && typeof specObj === 'object') {
         Object.entries(specObj).forEach(([k, val]) => {
+          if (k === 'pc_compatibility') return;
           if (k) parts.push(String(k));
           if (val !== null && val !== undefined) parts.push(String(val));
         });
@@ -52,6 +53,7 @@ function buildSpecsSummary(variants = [], description = '') {
       }
       if (specObj && typeof specObj === 'object' && !Array.isArray(specObj)) {
         Object.entries(specObj).forEach(([k, val]) => {
+          if (k === 'pc_compatibility') return;
           const cleanKey = String(k || '').trim();
           const cleanVal = val !== null && val !== undefined ? String(val).trim() : '';
           if (cleanKey && cleanVal && !specMap.has(cleanKey)) {

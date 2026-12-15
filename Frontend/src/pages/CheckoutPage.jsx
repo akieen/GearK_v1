@@ -33,6 +33,7 @@ import { AppButton } from '../components/ui/AppButton';
 import { AppInput } from '../components/ui/AppInput';
 import VietnamAddressFields from '../components/common/VietnamAddressFields';
 import vietnamAddressService from '../services/vietnamAddressService';
+import CartBuildReview from '../components/builder/CartBuildReview';
 
 export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) => {
   const { cart, cartTotal, fetchCart } = useCart();
@@ -282,6 +283,7 @@ export const CheckoutPage = ({ onNavigate, onOrderCompleted, initialCoupon }) =>
   return (
     <Box sx={{ py: 4, pb: 8 }}>
       <Container maxWidth="lg">
+        {user && <CartBuildReview cartKey={couponCartKey} onNavigate={onNavigate} />}
         <Typography variant="h5" sx={{ fontWeight: 900, textTransform: 'uppercase', mb: 3, pb: 2, borderBottom: '2px solid #E5E7EB' }}>
           Tiến hành đặt hàng & Thanh toán
         </Typography>

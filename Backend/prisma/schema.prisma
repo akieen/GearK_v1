@@ -175,6 +175,7 @@ model Category {
 
 model Cart {
   cart_id    BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  pc_build   String?  @db.LongText
   user_id    BigInt   @unique(map: "uq_carts_user") @db.UnsignedBigInt
   created_at DateTime @default(now()) @db.Timestamp(0)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamp(0)
@@ -307,6 +308,7 @@ model VariantImage {
 }
 
 model Order {
+  pc_build_snapshot String? @db.LongText
   order_id       BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
   user_id        BigInt        @db.UnsignedBigInt
   address_id     BigInt?       @db.UnsignedBigInt
