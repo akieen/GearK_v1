@@ -445,9 +445,9 @@ export default function ProductDetailModal({
                             <TableCell sx={{ fontSize: 12 }}>
                               {v.warranty_months ? `${v.warranty_months} tháng` : '—'}
                             </TableCell>
-                            <TableCell>
+                            <TableCell sx={{ maxWidth: 240 }}>
                               {specEntries.length > 0 ? (
-                                <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ maxWidth: 220 }}>
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, maxHeight: 84, overflowY: 'auto' }}>
                                   {specEntries.map(([k, val], i) => (
                                     <Box
                                       key={i}
@@ -460,12 +460,13 @@ export default function ProductDetailModal({
                                         borderRadius: 1,
                                         border: '1px solid #E2E8F0',
                                         color: '#334155',
+                                        wordBreak: 'break-word',
                                       }}
                                     >
                                       <strong>{k}:</strong> {String(val)}
                                     </Box>
                                   ))}
-                                </Stack>
+                                </Box>
                               ) : (
                                 <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>—</Typography>
                               )}

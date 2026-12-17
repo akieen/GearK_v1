@@ -109,6 +109,7 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
   const [editSpecsList, setEditSpecsList] = useState([]);
   const [updating, setUpdating] = useState(false);
   const [pcVariant, setPcVariant] = useState(null);
+  const [expandedSpecId, setExpandedSpecId] = useState(null);
 
   useEffect(() => {
     if (!skuManuallyEdited && showAddForm) {
@@ -548,35 +549,45 @@ export default function VariantsTab({ products, formatPrice, isAdmin, Icons, tar
                           </Button>
                         </Stack>
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ maxWidth: 280 }}>
                         {specEntries.length > 0 ? (
-                          <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ maxWidth: 300 }}>
-                            {specEntries.map(([k, val], i) => (
-                              <Box key={i} component="span" sx={{ fontSize: 11, bgcolor: '#F3F4F6', px: 0.75, py: 0.25, borderRadius: 1, border: '1px solid #E5E7EB' }}>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                            {(expandedSpecId === v.variant_id ? specEntries : specEntries.slice(0, 5)).map(([k, val], i) => (
+                              <Box key={i} component="span" sx={{ fontSize: 11, bgcolor: '#F3F4F6', px: 0.75, py: 0.25, borderRadius: 1, border: '1px solid #E5E7EB', wordBreak: 'break-word' }}>
                                 <strong>{k}:</strong> {String(val)}
                               </Box>
                             ))}
-                          </Stack>
+                            {specEntries.length > 5 && (
+                              <Box
+                                component="button"
+                                type="button"
+                                onClick={() => setExpandedSpecId(expandedSpecId === v.variant_id ? null : v.variant_id)}
+                                sx={{ fontSize: 11, fontWeight: 700, px: 0.75, py: 0.25, borderRadius: 1, border: '1px solid #BFDBFE', bgcolor: '#EFF6FF', color: '#2563EB', cursor: 'pointer' }}
+                              >
+                                {expandedSpecId === v.variant_id ? 'Thu gọn' : `+${specEntries.length - 5} xem thêm`}
+                              </Box>
+                            )}
+                          </Box>
                         ) : (
                           <Typography sx={{ color: 'text.disabled', fontSize: 12 }}>—</Typography>
                         )}
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{formatPrice(v.price)}</TableCell>
-                      <TableCell>
+                      <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatPrice(v.price)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {v.sale_price ? (
                           <Typography sx={{ fontWeight: 700, color: 'error.main', fontSize: 13.5 }}>{formatPrice(v.sale_price)}</Typography>
                         ) : (
                           <Typography sx={{ color: 'text.disabled', fontSize: 12 }}>Không có</Typography>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip
                           label={`${v.stock} chiếc ${v.stock <= 5 ? '⚠️' : ''}`}
                           size="small"
                           sx={{ fontWeight: 800, fontSize: 12, bgcolor: v.stock <= 5 ? '#FEE2E2' : '#ECFDF5', color: v.stock <= 5 ? '#EF4444' : '#059669' }}
                         />
                       </TableCell>
-                      <TableCell sx={{ fontSize: 12.5 }}>{v.warranty_months} tháng</TableCell>
+                      <TableCell sx={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>{v.warranty_months} tháng</TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={0.75} alignItems="center">
                           <Button size="small" onClick={() => handleOpenEdit(v)} sx={{ fontSize: 12, fontWeight: 700, py: 0.5, px: 1, bgcolor: '#EFF6FF', color: '#2563EB', whiteSpace: 'nowrap' }}>
